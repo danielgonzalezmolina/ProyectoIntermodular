@@ -1,4 +1,4 @@
-package com.example.star_wars.di
+package com.dandare.proyectointermodular.data.di
 
 import android.content.Context
 import android.content.res.Resources

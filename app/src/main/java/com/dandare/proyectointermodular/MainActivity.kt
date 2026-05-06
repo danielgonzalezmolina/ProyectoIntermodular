@@ -14,7 +14,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.navigation.compose.rememberNavController
 import com.dandare.proyectointermodular.ui.screen.ProyectoRevisionScreen
 import com.dandare.proyectointermodular.ui.theme.ProyectoIntermodularTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -26,8 +25,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-
-            val navController = rememberNavController();
             ProyectoIntermodularTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -37,7 +34,7 @@ class MainActivity : ComponentActivity() {
                                 Text(
                                     "Aplicación coleccionismo",
                                     style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
                                 )
                             },
                             colors = TopAppBarDefaults.topAppBarColors(
@@ -46,7 +43,8 @@ class MainActivity : ComponentActivity() {
                             )
 
                         )
-                    }) { innerPadding ->
+                    }
+                ) { innerPadding ->
                     ProyectoRevisionScreen(
                         modifier = Modifier.padding(innerPadding)
                     )
