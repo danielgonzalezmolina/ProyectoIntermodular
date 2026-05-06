@@ -1,0 +1,24 @@
+package com.dandare.proyectointermodular.data.dao
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.dandare.proyectointermodular.data.model.CollectionItem
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface CollectionDao {
+    @Query("SELECT * FROM collection_items ORDER BY name ASC")
+    fun getAllItems(): Flow<List<CollectionItem>>
+
+    @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
+    suspend fun insertItem(item: CollectionItem)
+
+    @Delete
+    suspend fun deleteItem(item: CollectionItem)
+
+    @Query("SELECT * FROM collection_items WHERE id = :id")
+    suspend fun getItemById(id: Int): CollectionItem?
+}

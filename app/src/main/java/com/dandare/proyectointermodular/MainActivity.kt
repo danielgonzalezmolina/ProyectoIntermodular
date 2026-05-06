@@ -14,15 +14,20 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.navigation.compose.rememberNavController
 import com.dandare.proyectointermodular.ui.screen.ProyectoRevisionScreen
 import com.dandare.proyectointermodular.ui.theme.ProyectoIntermodularTheme
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+
+            val navController = rememberNavController();
             ProyectoIntermodularTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
