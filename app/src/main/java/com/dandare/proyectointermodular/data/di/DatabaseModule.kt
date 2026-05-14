@@ -25,4 +25,10 @@ object DatabaseModule {
     fun provideCollectionDao(db: AppDatabase): CollectionDao {
         return db.collectionDao()
     }
+
+    @Provides
+    @Singleton
+    fun provideMeetingDao(db: AppDatabase): com.dandare.proyectointermodular.data.dao.MeetingDao {
+        return db.meetingDao()
+    }
 }

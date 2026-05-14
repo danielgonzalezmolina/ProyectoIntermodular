@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "68994906274",
+    "project_id": "gamevault-2ea97",
+    "storage_bucket": "gamevault-2ea97.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:68994906274:android:81dccaba499bb7bb8e7ffb",
+        "android_client_info": {
+          "package_name": "com.dandare.proyectointermodular"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmrCyAv36rgF7oEFIDMeweZ8NNBUrz_GA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

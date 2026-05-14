@@ -4,13 +4,18 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 import com.dandare.proyectointermodular.data.dao.CollectionDao
+import com.dandare.proyectointermodular.data.dao.MeetingDao
 import com.dandare.proyectointermodular.data.model.CollectionItem
+import com.dandare.proyectointermodular.data.model.Meeting
 
-@Database(entities = [CollectionItem::class], version = 1, exportSchema = false)
+@Database(entities = [CollectionItem::class, Meeting::class], version = 7, exportSchema = false)
+@TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun collectionDao(): CollectionDao
+    abstract fun meetingDao(): MeetingDao
 
     companion object {
         @Volatile
@@ -22,7 +27,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "hobbies_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }

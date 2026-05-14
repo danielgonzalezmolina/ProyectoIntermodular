@@ -24,6 +24,37 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+import com.dandare.proyectointermodular.ui.components.common.VaultNavigationBar
+import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
+import androidx.compose.material3.Scaffold
+
+@Composable
+fun PlaceholderScreen(
+    title: String,
+    onNavigateBack: () -> Unit,
+    onNavigate: (String) -> Unit,
+    onProfileClick: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            VaultTopAppBar(
+                title = title,
+                showBackButton = true,
+                onBackClick = onNavigateBack,
+                onProfileClick = onProfileClick
+            )
+        },
+        bottomBar = {
+            VaultNavigationBar(
+                currentRoute = title.lowercase(),
+                onNavigate = onNavigate
+            )
+        }
+    ) { innerPadding ->
+        ProyectoRevisionScreen(modifier = Modifier.padding(innerPadding))
+    }
+}
+
 @Composable
 fun ProyectoRevisionScreen(
     modifier: Modifier = Modifier
