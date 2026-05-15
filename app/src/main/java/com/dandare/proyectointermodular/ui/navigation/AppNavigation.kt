@@ -149,17 +149,26 @@ fun AppNavigation(
             )
         }
 
-        composable(Screen.HostMeeting.route) {
+        composable(
+            route = Screen.HostMeeting.route,
+            arguments = listOf(navArgument("meetingId") { 
+                type = NavType.StringType 
+                nullable = true
+                defaultValue = null 
+            })
+        ) {
             HostMeetingScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
 
-        composable(Screen.MeetingDetail.route,
-            arguments = listOf(navArgument("meetingId") { type = NavType.IntType })
+        composable(
+            route = Screen.MeetingDetail.route,
+            arguments = listOf(navArgument("meetingId") { type = NavType.StringType })
         ) {
             MeetingDetailScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToRoute = onNavigateToRoute
             )
         }
 

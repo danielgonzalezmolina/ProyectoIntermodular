@@ -23,7 +23,7 @@ class MeetingsViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
-    fun deleteMeeting(id: Int) {
+    fun deleteMeeting(id: String) {
         viewModelScope.launch {
             repository.deleteMeetingById(id)
         }

@@ -21,16 +21,47 @@ class LoginViewModel @Inject constructor(
     var isLoading by mutableStateOf(false)
     var errorMessage by mutableStateOf<String?>(null)
     var isSuccess by mutableStateOf(false)
+    var showVerificationOptions by mutableStateOf(false)
 
     fun onLoginClick() {
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
+            showVerificationOptions = false
             val result = repository.login(email, password)
             if (result.isSuccess) {
                 isSuccess = true
             } else {
-                errorMessage = result.exceptionOrNull()?.message
+                val error = result.exceptionOrNull()
+                errorMessage = error?.message
+                if (errorMessage?.contains("verify", ignoreCase = true) == true) {
+                    showVerificationOptions = true
+                }
+            }
+            isLoading = false
+        }
+    }
+
+    fun onResendEmail() {
+        viewModelScope.launch {
+            isLoading = true
+            val result = repository.resendVerificationEmail()
+            errorMessage = if (result.isSuccess) {
+                "Verification email sent again. Check your inbox."
+            } else {
+                result.exceptionOrNull()?.message
+            }
+            isLoading = false
+        }
+    }
+
+    fun onCheckVerificationStatus() {
+        viewModelScope.launch {
+            isLoading = true
+            if (repository.checkVerificationStatus()) {
+                isSuccess = true
+            } else {
+                errorMessage = "Still not verified. Please check your email."
             }
             isLoading = false
         }
@@ -40,9 +71,11 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
+            showVerificationOptions = false
             val result = repository.register(email, password, displayName)
             if (result.isSuccess) {
-                errorMessage = "Account created! Please check your email to verify your account before logging in."
+                errorMessage = "Account created! Please verify your email before logging in."
+                showVerificationOptions = true
             } else {
                 errorMessage = result.exceptionOrNull()?.message
             }

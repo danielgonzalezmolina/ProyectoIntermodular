@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.dandare.proyectointermodular.data.model.CollectionItem
+import com.dandare.proyectointermodular.data.model.User
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.viewmodel.HostMeetingViewModel
 
@@ -29,20 +31,22 @@ fun HostMeetingScreen(
     onNavigateBack: () -> Unit,
     viewModel: HostMeetingViewModel = hiltViewModel()
 ) {
+    val currentStep by viewModel.currentStep.collectAsState()
     val title by viewModel.title.collectAsState()
-    val date by viewModel.date.collectAsState()
-    val time by viewModel.time.collectAsState()
+    val description by viewModel.description.collectAsState()
+    val eventTimestamp by viewModel.eventTimestamp.collectAsState()
     val location by viewModel.location.collectAsState()
     val selectedGameIds by viewModel.selectedGameIds.collectAsState()
     val availableGames by viewModel.availableGames.collectAsState()
+    val friends by viewModel.friends.collectAsState()
+    val selectedFriendUids by viewModel.selectedFriendUids.collectAsState()
+    val totalSlots by viewModel.totalSlots.collectAsState()
     val isSaved by viewModel.isSaved.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
 
-    val tealColor = Color(0xFF2DD4BF)
-    val backgroundColor = Color(0xFF0B1326)
-    val surfaceContainer = Color(0xFF171F33)
-    val surfaceContainerLowest = Color(0xFF060E20)
-    val onSurface = Color(0xFFDAE2FD)
-    val outlineVariant = Color(0xFF3C4A46)
+    val tealColor = MaterialTheme.colorScheme.primary
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val outlineVariant = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
 
     val grayscaleMatrix = remember {
         ColorMatrix().apply {
@@ -59,15 +63,14 @@ fun HostMeetingScreen(
     Scaffold(
         topBar = {
             VaultTopAppBar(
-                title = "GAMEVAULT",
+                title = "HOST MEETING",
                 showBackButton = true,
-                onBackClick = onNavigateBack,
+                onBackClick = { if (currentStep == 0) onNavigateBack() else viewModel.previousStep() },
                 showProfile = false
             )
         },
         containerColor = backgroundColor,
         bottomBar = {
-            // Fixed Action Bar
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -81,23 +84,44 @@ fun HostMeetingScreen(
                         .fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Button(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.weight(1f).height(56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("PREVIOUS", fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
+                    if (currentStep > 0) {
+                        Button(
+                            onClick = { viewModel.previousStep() },
+                            modifier = Modifier.weight(1f).height(56.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            @Suppress("DEPRECATION")
+                            Text("PREVIOUS", fontWeight = FontWeight.Bold)
+                        }
                     }
+                    
                     Button(
-                        onClick = { viewModel.finalizeSetup() },
+                        onClick = { 
+                            if (currentStep < 3) viewModel.nextStep() else viewModel.finalizeSetup() 
+                        },
                         modifier = Modifier.weight(1.5f).height(56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = tealColor),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         shape = RoundedCornerShape(12.dp),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
-                        enabled = title.isNotBlank()
+                        enabled = when(currentStep) {
+                            0 -> title.isNotBlank()
+                            1 -> location.isNotBlank()
+                            else -> true
+                        } && !isLoading
                     ) {
-                        Text("FINALIZE SETUP", fontWeight = FontWeight.Bold, color = Color(0xFF003731))
+                        if (isLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            Text(if (currentStep < 3) "CONTINUE" else "FINALIZE SETUP", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -111,225 +135,65 @@ fun HostMeetingScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // Header
+            // Header Progress
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("STEP 2 OF 4", style = MaterialTheme.typography.labelMedium, color = tealColor, fontWeight = FontWeight.Bold)
+                    @Suppress("DEPRECATION")
+                    Text("STEP ${currentStep + 1} OF 4", style = MaterialTheme.typography.labelMedium, color = tealColor, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(
-                        progress = { 0.5f },
-                        modifier = Modifier.width(48.dp).height(4.dp).clip(CircleShape),
+                        progress = { (currentStep + 1) / 4f },
+                        modifier = Modifier.width(100.dp).height(4.dp).clip(CircleShape),
                         color = tealColor,
-                        trackColor = Color(0xFF1E293B),
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     )
                 }
-                Text("Host a Session", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = onSurface)
-                Text("Configure your workshop environment and invite your crew.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFBACAC5))
+                Text(
+                    text = when(currentStep) {
+                        0 -> "Event Details"
+                        1 -> "Location"
+                        2 -> "Arsenal Selection"
+                        else -> "Summon Crew"
+                    }, 
+                    style = MaterialTheme.typography.headlineLarge, 
+                    fontWeight = FontWeight.Bold, 
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
 
-            // Bento Form Grid
-            // Event Identity & Time
-            Surface(
-                color = surfaceContainer,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("EVENT IDENTIFIER", style = MaterialTheme.typography.labelSmall, color = tealColor, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(
-                            value = title,
-                            onValueChange = { viewModel.onTitleChange(it) },
-                            placeholder = { Text("e.g., Friday Night Frosthaven", color = Color(0xFF475569)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = TextFieldDefaults.colors(
-                                unfocusedContainerColor = surfaceContainerLowest,
-                                focusedContainerColor = surfaceContainerLowest,
-                                unfocusedIndicatorColor = outlineVariant,
-                                focusedIndicatorColor = tealColor
-                            ),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("DATE", style = MaterialTheme.typography.labelSmall, color = tealColor, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = date,
-                                onValueChange = { viewModel.onDateChange(it) },
-                                leadingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color(0xFF64748B)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = TextFieldDefaults.colors(
-                                    unfocusedContainerColor = surfaceContainerLowest,
-                                    focusedContainerColor = surfaceContainerLowest,
-                                    unfocusedIndicatorColor = outlineVariant
-                                ),
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("START TIME", style = MaterialTheme.typography.labelSmall, color = tealColor, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = time,
-                                onValueChange = { viewModel.onTimeChange(it) },
-                                leadingIcon = { Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFF64748B)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = TextFieldDefaults.colors(
-                                    unfocusedContainerColor = surfaceContainerLowest,
-                                    focusedContainerColor = surfaceContainerLowest,
-                                    unfocusedIndicatorColor = outlineVariant
-                                ),
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                        }
-                    }
+            when (currentStep) {
+                0 -> {
+                    IdentityStep(
+                        title = title,
+                        onTitleChange = { viewModel.onTitleChange(it) },
+                        description = description,
+                        onDescriptionChange = { viewModel.onDescriptionChange(it) },
+                        totalSlots = totalSlots,
+                        onTotalSlotsChange = { viewModel.onTotalSlotsChange(it) },
+                        eventTimestamp = eventTimestamp,
+                        onTimestampChange = { viewModel.onEventTimestampChange(it) }
+                    )
                 }
-            }
-
-            // Location
-            Surface(
-                color = surfaceContainer,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    Box(modifier = Modifier.fillMaxWidth().height(140.dp)) {
-                        AsyncImage(
-                            model = "https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=2066&auto=format&fit=crop",
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            alpha = 0.4f,
-                            colorFilter = ColorFilter.colorMatrix(grayscaleMatrix)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(tealColor, CircleShape)
-                                .align(Alignment.Center)
-                                .padding(8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFF0F172A))
-                        }
-                    }
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("LOCATION", style = MaterialTheme.typography.labelSmall, color = tealColor, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(
-                            value = location,
-                            onValueChange = { viewModel.onLocationChange(it) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = TextFieldDefaults.colors(
-                                unfocusedContainerColor = surfaceContainerLowest,
-                                focusedContainerColor = surfaceContainerLowest,
-                                unfocusedIndicatorColor = outlineVariant
-                            ),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                    }
+                1 -> {
+                    LocationStep(
+                        location = location,
+                        onLocationChange = { viewModel.onLocationChange(it) },
+                        grayscaleMatrix = grayscaleMatrix
+                    )
                 }
-            }
-
-            // Game Picker
-            Surface(
-                color = surfaceContainer,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("SELECT ARSENAL", style = MaterialTheme.typography.labelSmall, color = tealColor, fontWeight = FontWeight.Bold)
-                        TextButton(onClick = {}) {
-                            Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp), tint = tealColor)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("BROWSE VAULT", color = tealColor, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        availableGames.forEach { game ->
-                            GameSelectionCard(
-                                name = game.name,
-                                imageUrl = game.imageUrl,
-                                isSelected = game.id in selectedGameIds,
-                                tealColor = tealColor,
-                                grayscaleMatrix = grayscaleMatrix,
-                                onClick = { viewModel.toggleGameSelection(game.id) }
-                            )
-                        }
-                        
-                        // Placeholder if empty
-                        if (availableGames.isEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .size(120.dp, 160.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.Transparent)
-                                    .border(2.dp, outlineVariant, RoundedCornerShape(12.dp))
-                                    .clickable { },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.AddCircle, contentDescription = null, tint = Color(0xFF475569))
-                                    Text("ADD GAME", style = MaterialTheme.typography.labelSmall, color = Color(0xFF475569), modifier = Modifier.padding(top = 4.dp))
-                                }
-                            }
-                        }
-                    }
+                2 -> {
+                    ArsenalStep(
+                        availableGames = availableGames,
+                        selectedGameIds = selectedGameIds,
+                        onToggleGame = { viewModel.toggleGameSelection(it) },
+                        grayscaleMatrix = grayscaleMatrix
+                    )
                 }
-            }
-
-            // Summon Crew
-            Surface(
-                color = surfaceContainer,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("SUMMON CREW", style = MaterialTheme.typography.labelSmall, color = tealColor, fontWeight = FontWeight.Bold)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(24.dp).background(Color(0xFF334155), CircleShape).border(1.dp, backgroundColor, CircleShape))
-                            Box(modifier = Modifier.size(24.dp).offset(x = (-8).dp).background(Color(0xFF475569), CircleShape).border(1.dp, backgroundColor, CircleShape))
-                            Text("+3", style = MaterialTheme.typography.labelSmall, color = tealColor, modifier = Modifier.offset(x = (-4).dp))
-                        }
-                    }
-
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        CrewChip("Marcus_Aurelius", tealColor, outlineVariant)
-                        CrewChip("TheBoardDiva", tealColor, outlineVariant)
-                        
-                        Button(
-                            onClick = {},
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                            modifier = Modifier.height(32.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                            border = BorderStroke(1.dp, tealColor.copy(alpha = 0.5f)),
-                            shape = CircleShape
-                        ) {
-                            Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(14.dp), tint = tealColor)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("INVITE FRIENDS", style = MaterialTheme.typography.labelSmall, color = tealColor)
-                        }
-                    }
+                3 -> {
+                    CrewStep(
+                        friends = friends,
+                        selectedFriendUids = selectedFriendUids,
+                        onToggleFriend = { viewModel.toggleFriendSelection(it) }
+                    )
                 }
             }
             
@@ -338,11 +202,309 @@ fun HostMeetingScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IdentityStep(
+    title: String,
+    onTitleChange: (String) -> Unit,
+    description: String,
+    onDescriptionChange: (String) -> Unit,
+    totalSlots: Int,
+    onTotalSlotsChange: (Int) -> Unit,
+    eventTimestamp: Long,
+    onTimestampChange: (Long) -> Unit
+) {
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = eventTimestamp)
+    var showDatePicker by remember { mutableStateOf(false) }
+    
+    val calendar = java.util.Calendar.getInstance().apply { timeInMillis = eventTimestamp }
+    val timePickerState = rememberTimePickerState(
+        initialHour = calendar.get(java.util.Calendar.HOUR_OF_DAY),
+        initialMinute = calendar.get(java.util.Calendar.MINUTE)
+    )
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    val dateFormatter = remember { java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.getDefault()) }
+    val timeFormatter = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let {
+                        val newCal = java.util.Calendar.getInstance().apply { 
+                            timeInMillis = it 
+                            set(java.util.Calendar.HOUR_OF_DAY, timePickerState.hour)
+                            set(java.util.Calendar.MINUTE, timePickerState.minute)
+                        }
+                        onTimestampChange(newCal.timeInMillis)
+                    }
+                    showDatePicker = false
+                }) { Text("OK") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    if (showTimePicker) {
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    val newCal = java.util.Calendar.getInstance().apply { 
+                        timeInMillis = eventTimestamp
+                        set(java.util.Calendar.HOUR_OF_DAY, timePickerState.hour)
+                        set(java.util.Calendar.MINUTE, timePickerState.minute)
+                    }
+                    onTimestampChange(newCal.timeInMillis)
+                    showTimePicker = false
+                }) { Text("OK") }
+            },
+            text = { TimePicker(state = timePickerState) }
+        )
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            OutlinedTextField(
+                value = title,
+                onValueChange = onTitleChange,
+                label = { Text("Event Title") },
+                placeholder = { Text("e.g., Friday Night Frosthaven") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp)
+            )
+
+            OutlinedTextField(
+                value = description,
+                onValueChange = onDescriptionChange,
+                label = { Text("Description (Optional)") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                shape = RoundedCornerShape(8.dp)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = totalSlots.toString(),
+                    onValueChange = { value ->
+                        value.toIntOrNull()?.let { onTotalSlotsChange(it) }
+                    },
+                    label = { Text("Max Players") },
+                    leadingIcon = { Icon(Icons.Default.Groups, null) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(8.dp),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                    )
+                )
+                Spacer(modifier = Modifier.weight(1f))
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    value = dateFormatter.format(java.util.Date(eventTimestamp)),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Date") },
+                    leadingIcon = { IconButton(onClick = { showDatePicker = true }) { Icon(Icons.Default.CalendarToday, null) } },
+                    modifier = Modifier.weight(1f).clickable { showDatePicker = true },
+                    shape = RoundedCornerShape(8.dp),
+                    enabled = false,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                        disabledBorderColor = MaterialTheme.colorScheme.outline,
+                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+                OutlinedTextField(
+                    value = timeFormatter.format(java.util.Date(eventTimestamp)),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Time") },
+                    leadingIcon = { IconButton(onClick = { showTimePicker = true }) { Icon(Icons.Default.Schedule, null) } },
+                    modifier = Modifier.weight(1f).clickable { showTimePicker = true },
+                    shape = RoundedCornerShape(8.dp),
+                    enabled = false,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                        disabledBorderColor = MaterialTheme.colorScheme.outline,
+                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LocationStep(
+    location: String,
+    onLocationChange: (String) -> Unit,
+    grayscaleMatrix: ColorMatrix
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column {
+            Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+                AsyncImage(
+                    model = "https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=2066&auto=format&fit=crop",
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.4f,
+                    colorFilter = ColorFilter.colorMatrix(grayscaleMatrix)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                        .align(Alignment.Center),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                }
+            }
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("LOCATION", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = onLocationChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Enter street address or virtual link") },
+                    shape = RoundedCornerShape(8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ArsenalStep(
+    availableGames: List<CollectionItem>,
+    selectedGameIds: Set<Int>,
+    onToggleGame: (Int) -> Unit,
+    grayscaleMatrix: ColorMatrix
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (availableGames.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(200.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("No games in your collection to host.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            val chunks = availableGames.chunked(2)
+            chunks.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    rowItems.forEach { game ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            GameSelectionCard(
+                                name = game.name,
+                                imageUrl = game.imageUrl,
+                                isSelected = game.id in selectedGameIds,
+                                tealColor = MaterialTheme.colorScheme.primary,
+                                grayscaleMatrix = grayscaleMatrix,
+                                onClick = { onToggleGame(game.id) }
+                            )
+                        }
+                    }
+                    if (rowItems.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CrewStep(
+    friends: List<User>,
+    selectedFriendUids: Set<String>,
+    onToggleFriend: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (friends.isEmpty()) {
+            Text(
+                "You haven't added any friends yet. Go to Friends to find some!", 
+                style = MaterialTheme.typography.bodyMedium, 
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            friends.forEach { friend: User ->
+                FriendSelectionItem(
+                    user = friend,
+                    isSelected = friend.uid in selectedFriendUids,
+                    onToggle = { onToggleFriend(friend.uid) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FriendSelectionItem(user: User, isSelected: Boolean, onToggle: () -> Unit) {
+    Surface(
+        onClick = onToggle,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                AsyncImage(
+                    model = user.photoUrl.ifEmpty { "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y" },
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(user.displayName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                Text(user.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Checkbox(checked = isSelected, onCheckedChange = { onToggle() })
+        }
+    }
+}
+
 @Composable
 fun GameSelectionCard(name: String, imageUrl: String, isSelected: Boolean, tealColor: Color, grayscaleMatrix: ColorMatrix, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(120.dp, 160.dp)
+            .fillMaxWidth()
+            .height(160.dp)
             .clip(RoundedCornerShape(12.dp))
             .border(2.dp, if (isSelected) tealColor else Color.Transparent, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
@@ -358,10 +520,10 @@ fun GameSelectionCard(name: String, imageUrl: String, isSelected: Boolean, tealC
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Color(0xFF0F172A).copy(alpha = 0.8f))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
                 .padding(8.dp)
         ) {
-            Text(name, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1)
+            Text(name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
         if (isSelected) {
             Box(
@@ -372,28 +534,8 @@ fun GameSelectionCard(name: String, imageUrl: String, isSelected: Boolean, tealC
                     .align(Alignment.TopEnd),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color(0xFF0F172A))
+                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onPrimary)
             }
-        }
-    }
-}
-
-@Composable
-fun CrewChip(name: String, tealColor: Color, outlineVariant: Color) {
-    Surface(
-        color = Color(0xFF222A3D),
-        shape = CircleShape,
-        border = BorderStroke(1.dp, outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(modifier = Modifier.size(8.dp).background(tealColor, CircleShape))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(name, style = MaterialTheme.typography.labelSmall, color = Color(0xFFDAE2FD))
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF64748B))
         }
     }
 }

@@ -24,7 +24,7 @@ class AccountSettingsViewModel @Inject constructor(
         loadUserData()
     }
 
-    private fun loadUserData() {
+    fun loadUserData() {
         val uid = repository.currentUser?.uid ?: return
         viewModelScope.launch {
             isLoading = true
@@ -42,6 +42,44 @@ class AccountSettingsViewModel @Inject constructor(
             } else {
                 message = result.exceptionOrNull()?.message
             }
+        }
+    }
+
+    fun updateBio(newBio: String) {
+        viewModelScope.launch {
+            val result = repository.updateBio(newBio)
+            if (result.isSuccess) {
+                message = "Bio updated successfully"
+                loadUserData()
+            } else {
+                message = result.exceptionOrNull()?.message
+            }
+        }
+    }
+
+    fun updateGender(newGender: String) {
+        viewModelScope.launch {
+            val result = repository.updateGender(newGender)
+            if (result.isSuccess) {
+                message = "Gender updated successfully"
+                loadUserData()
+            } else {
+                message = result.exceptionOrNull()?.message
+            }
+        }
+    }
+
+    fun uploadPhoto(uri: android.net.Uri) {
+        viewModelScope.launch {
+            isLoading = true
+            val result = repository.uploadProfilePicture(uri)
+            if (result.isSuccess) {
+                message = "Photo uploaded successfully"
+                loadUserData()
+            } else {
+                message = result.exceptionOrNull()?.message
+            }
+            isLoading = false
         }
     }
 

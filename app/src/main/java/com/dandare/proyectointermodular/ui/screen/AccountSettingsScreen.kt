@@ -1,6 +1,11 @@
 package com.dandare.proyectointermodular.ui.screen
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -13,13 +18,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.viewmodel.AccountSettingsViewModel
+import java.io.File
+import java.util.Objects
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,8 +40,54 @@ fun AccountSettingsScreen(
     viewModel: AccountSettingsViewModel = hiltViewModel()
 ) {
     val user = viewModel.userData
+    
+    LaunchedEffect(Unit) {
+        viewModel.loadUserData()
+    }
     var showNameDialog by remember { mutableStateOf(false) }
+    var showBioDialog by remember { mutableStateOf(false) }
+    var showGenderDialog by remember { mutableStateOf(false) }
     var showPasswordDialog by remember { mutableStateOf(false) }
+    var showImageSourceDialog by remember { mutableStateOf(false) }
+    var tempPhotoUri by remember { mutableStateOf<android.net.Uri?>(null) }
+
+    val context = LocalContext.current
+
+    fun createTempPictureUri(): android.net.Uri {
+        val tempFile = File.createTempFile("profile_picture_", ".jpg", context.externalCacheDir).apply {
+            createNewFile()
+            deleteOnExit()
+        }
+        return FileProvider.getUriForFile(
+            Objects.requireNonNull(context),
+            "${context.packageName}.fileprovider",
+            tempFile
+        )
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let { viewModel.uploadPhoto(it) }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success && tempPhotoUri != null) {
+            viewModel.uploadPhoto(tempPhotoUri!!)
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            val uri = createTempPictureUri()
+            tempPhotoUri = uri
+            cameraLauncher.launch(uri)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -37,9 +95,11 @@ fun AccountSettingsScreen(
                 title = "ACCOUNT SETTINGS",
                 showBackButton = true,
                 onBackClick = onNavigateBack,
-                showProfile = false
+                showProfile = false,
+                photoUrl = user?.photoUrl
             )
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -55,47 +115,67 @@ fun AccountSettingsScreen(
                     .size(120.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { showImageSourceDialog = true }
             ) {
                 AsyncImage(
-                    model = user?.photoUrl ?: "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y",
+                    model = user?.photoUrl?.ifEmpty { null } ?: "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y",
                     contentDescription = "Profile Picture",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color.White)
+                }
             }
             
-            Text(
-                text = "Profile picture is synced with your account provider",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+            TextButton(onClick = { showImageSourceDialog = true }) {
+                Text("Change Profile Picture")
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
             // Information Section
-            SettingsSectionHeader("Personal Information")
+            AccountSectionHeader("Personal Information")
             AccountInfoItem(
                 label = "Display Name",
                 value = user?.displayName ?: "Set name",
                 onClick = { showNameDialog = true }
             )
             AccountInfoItem(
+                label = "Bio",
+                value = user?.bio.takeIf { it?.isNotEmpty() == true } ?: "Add a bio about yourself",
+                onClick = { showBioDialog = true }
+            )
+            AccountInfoItem(
+                label = "Gender",
+                value = user?.gender.takeIf { it?.isNotEmpty() == true } ?: "Not specified",
+                onClick = { showGenderDialog = true }
+            )
+            AccountInfoItem(
                 label = "Email",
                 value = user?.email ?: "",
-                onClick = { /* Email usually not changeable easily */ },
+                onClick = { },
                 enabled = false
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
             // Security Section
-            SettingsSectionHeader("Security")
+            AccountSectionHeader("Security")
             AccountInfoItem(
                 label = "Password",
                 value = "••••••••",
                 onClick = { showPasswordDialog = true }
             )
+
+            if (viewModel.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+            }
 
             viewModel.message?.let {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -115,6 +195,34 @@ fun AccountSettingsScreen(
             onConfirm = {
                 viewModel.updateName(name)
                 showNameDialog = false
+            }
+        )
+    }
+
+    if (showBioDialog) {
+        var bio by remember { mutableStateOf(user?.bio ?: "") }
+        EditDialog(
+            title = "Update Bio",
+            value = bio,
+            onValueChange = { bio = it },
+            onDismiss = { showBioDialog = false },
+            onConfirm = {
+                viewModel.updateBio(bio)
+                showBioDialog = false
+            }
+        )
+    }
+
+    if (showGenderDialog) {
+        var gender by remember { mutableStateOf(user?.gender ?: "") }
+        EditDialog(
+            title = "Update Gender",
+            value = gender,
+            onValueChange = { gender = it },
+            onDismiss = { showGenderDialog = false },
+            onConfirm = {
+                viewModel.updateGender(gender)
+                showGenderDialog = false
             }
         )
     }
@@ -143,6 +251,60 @@ fun AccountSettingsScreen(
             }
         )
     }
+
+    if (showImageSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showImageSourceDialog = false },
+            title = { Text("Select Image Source") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ListItem(
+                        headlineContent = { Text("Camera") },
+                        leadingContent = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                        modifier = Modifier.clickable {
+                            showImageSourceDialog = false
+                            if (ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.CAMERA
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                val uri = createTempPictureUri()
+                                tempPhotoUri = uri
+                                cameraLauncher.launch(uri)
+                            } else {
+                                permissionLauncher.launch(Manifest.permission.CAMERA)
+                            }
+                        }
+                    )
+                    ListItem(
+                        headlineContent = { Text("Gallery") },
+                        leadingContent = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+                        modifier = Modifier.clickable {
+                            showImageSourceDialog = false
+                            galleryLauncher.launch("image/*")
+                        }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showImageSourceDialog = false }) {
+                    @Suppress("DEPRECATION")
+                    Text("CANCEL")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun AccountSectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(bottom = 8.dp).fillMaxWidth()
+    )
 }
 
 @Composable

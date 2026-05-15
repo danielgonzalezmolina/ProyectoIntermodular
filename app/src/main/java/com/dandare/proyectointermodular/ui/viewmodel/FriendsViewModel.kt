@@ -18,7 +18,9 @@ class FriendsViewModel @Inject constructor(
 
     var friends by mutableStateOf<List<User>>(emptyList())
     var pendingRequests by mutableStateOf<List<User>>(emptyList())
+    var searchResults by mutableStateOf<List<User>>(emptyList())
     var isLoading by mutableStateOf(false)
+    var isSearching by mutableStateOf(false)
     var searchQuery by mutableStateOf("")
     var message by mutableStateOf<String?>(null)
 
@@ -39,12 +41,27 @@ class FriendsViewModel @Inject constructor(
         }
     }
 
-    fun sendRequest() {
-        if (searchQuery.isBlank()) return
+    fun onSearchQueryChange(newQuery: String) {
+        searchQuery = newQuery
+        if (newQuery.length >= 3) {
+            performSearch(newQuery)
+        } else {
+            searchResults = emptyList()
+        }
+    }
+
+    private fun performSearch(query: String) {
         viewModelScope.launch {
-            val result = repository.sendFriendRequest(searchQuery)
+            isSearching = true
+            searchResults = repository.searchUsers(query)
+            isSearching = false
+        }
+    }
+
+    fun sendRequest(targetUid: String) {
+        viewModelScope.launch {
+            val result = repository.sendFriendRequest(targetUid)
             message = if (result.isSuccess) "Request sent!" else result.exceptionOrNull()?.message
-            searchQuery = ""
         }
     }
 

@@ -4,14 +4,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.dandare.proyectointermodular.ui.components.common.VaultNavigationBar
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.navigation.Screen
+import com.dandare.proyectointermodular.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 
 @Composable
@@ -22,10 +25,16 @@ fun MainPagerScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    onNavigateToRoute: (String) -> Unit
+    onNavigateToRoute: (String) -> Unit,
+    viewModel: MainViewModel = hiltViewModel()
 ) {
     val pagerState = rememberPagerState(initialPage = initialPage) { 3 }
     val scope = rememberCoroutineScope()
+    val user = viewModel.userData
+
+    LaunchedEffect(Unit) {
+        viewModel.loadUserData()
+    }
 
     LaunchedEffect(initialPage) {
         pagerState.scrollToPage(initialPage)
@@ -41,9 +50,11 @@ fun MainPagerScreen(
                     1 -> "COLLECTION"
                     else -> "MEETINGS"
                 },
-                onProfileClick = onNavigateToProfile
+                onProfileClick = onNavigateToProfile,
+                photoUrl = user?.photoUrl
             )
         },
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             VaultNavigationBar(
                 currentRoute = tabs[pagerState.currentPage],
@@ -74,7 +85,8 @@ fun MainPagerScreen(
                     },
                     onNavigateToProfile = onNavigateToProfile,
                     onNavigate = onNavigateToRoute,
-                    showScaffold = false
+                    showScaffold = false,
+                    photoUrl = user?.photoUrl
                 )
                 1 -> CollectionScreen(
                     onNavigateToRegister = onNavigateToRegister,
@@ -82,11 +94,13 @@ fun MainPagerScreen(
                     onNavigateToEdit = onNavigateToEdit,
                     onNavigateToProfile = onNavigateToProfile,
                     onNavigate = onNavigateToRoute,
-                    showScaffold = false
+                    showScaffold = false,
+                    photoUrl = user?.photoUrl
                 )
                 2 -> MeetingsScreen(
                     onNavigateToHost = { onNavigateToRoute(Screen.HostMeeting.route) },
-                    onNavigateToDetail = { id -> onNavigateToRoute(Screen.MeetingDetail.createRoute(id)) }
+                    onNavigateToDetail = { id -> onNavigateToRoute(Screen.MeetingDetail.createRoute(id)) },
+                    showScaffold = false
                 )
             }
         }

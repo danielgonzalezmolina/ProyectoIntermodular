@@ -112,6 +112,7 @@ fun RegisterItemScreen(
                 showProfile = false
             )
         },
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             Surface(
                 modifier = Modifier

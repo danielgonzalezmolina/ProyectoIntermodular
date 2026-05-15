@@ -31,16 +31,19 @@ fun CollectionScreen(
     onNavigateToProfile: () -> Unit,
     onNavigate: (String) -> Unit,
     showScaffold: Boolean = true,
+    photoUrl: String? = null,
     viewModel: CollectionViewModel = hiltViewModel()
 ) {
     if (showScaffold) {
         Scaffold(
             topBar = {
                 VaultTopAppBar(
-                    onProfileClick = onNavigateToProfile
+                    onProfileClick = onNavigateToProfile,
+                    photoUrl = photoUrl
                 )
             },
-            bottomBar = {
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
                 VaultNavigationBar(
                     currentRoute = "collection",
                     onNavigate = onNavigate

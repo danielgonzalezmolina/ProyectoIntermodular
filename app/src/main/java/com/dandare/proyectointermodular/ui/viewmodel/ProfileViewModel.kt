@@ -23,7 +23,7 @@ class ProfileViewModel @Inject constructor(
         loadUserData()
     }
 
-    private fun loadUserData() {
+    fun loadUserData() {
         val uid = repository.currentUser?.uid ?: return
         viewModelScope.launch {
             isLoading = true

@@ -1,22 +1,24 @@
 package com.dandare.proyectointermodular.data.model
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
+enum class MeetingStatus {
+    SCHEDULED, CANCELLED, DELETED, COMMENCED, FINALIZED
+}
 
-@Entity(tableName = "meetings")
 data class Meeting(
-    @PrimaryKey(autoGenerate = true)
-    val id: Int = 0,
-    val title: String,
-    val description: String,
-    val date: String,
-    val time: String,
-    val location: String,
-    val imageUrl: String,
-    val filledSlots: Int = 1,
-    val totalSlots: Int,
+    val id: String = "",
+    val title: String = "",
+    val description: String = "",
+    val eventTimestamp: Long = 0L,
+    val location: String = "",
+    val imageUrl: String = "",
     val isVirtual: Boolean = false,
-    val gameIds: List<Int> = emptyList(), // Store IDs of games from the collection
-    val hostId: Int = 0,
+    val status: MeetingStatus = MeetingStatus.SCHEDULED,
+    val gameIds: List<Int> = emptyList(), // Local game IDs
+    val hostUid: String = "",
+    val invitedFriendsUids: List<String> = emptyList(),
+    val participantUids: List<String> = emptyList(),
+    val totalSlots: Int = 4,
     val createdAt: Long = System.currentTimeMillis()
-)
+) {
+    val filledSlots: Int get() = participantUids.size
+}

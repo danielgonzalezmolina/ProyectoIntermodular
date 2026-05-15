@@ -39,13 +39,18 @@ fun ProfileScreen(
 ) {
     val user = viewModel.userData
 
+    LaunchedEffect(Unit) {
+        viewModel.loadUserData()
+    }
+
     Scaffold(
         topBar = {
             VaultTopAppBar(
                 title = "PROFILE",
                 showBackButton = true,
                 onBackClick = onNavigateBack,
-                showProfile = false
+                showProfile = false,
+                photoUrl = user?.photoUrl
             )
         },
         bottomBar = {
@@ -73,7 +78,7 @@ fun ProfileScreen(
                     .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
             ) {
                 AsyncImage(
-                    model = user?.photoUrl ?: "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y",
+                    model = user?.photoUrl?.ifEmpty { null } ?: "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y",
                     contentDescription = "Profile Picture",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
@@ -94,6 +99,17 @@ fun ProfileScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            user?.bio?.takeIf { it.isNotEmpty() }?.let { bio ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = bio,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 32.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(32.dp))
 

@@ -11,7 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -21,24 +20,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.dandare.proyectointermodular.data.model.MeetingStatus
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
+import com.dandare.proyectointermodular.ui.navigation.Screen
 import com.dandare.proyectointermodular.ui.viewmodel.MeetingDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MeetingDetailScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToRoute: (String) -> Unit,
     viewModel: MeetingDetailViewModel = hiltViewModel()
 ) {
     val meeting by viewModel.meeting.collectAsState()
-    val queuedGames by viewModel.queuedGames.collectAsState()
+    val participants by viewModel.participants.collectAsState()
+    val isJoining by viewModel.isJoining.collectAsState()
+    val currentUserUid = viewModel.currentUserUid
 
-    val tealColor = Color(0xFF2DD4BF)
-    val backgroundColor = Color(0xFF0B1326)
-    val surfaceColor = Color(0xFF0F172A)
-    val insetColor = Color(0xFF060E20)
-    val onSurface = Color(0xFFDAE2FD)
-    val borderColor = Color(0xFF1E293B)
+    val tealColor = MaterialTheme.colorScheme.primary
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+    val insetColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
 
     Scaffold(
         topBar = {
@@ -81,7 +85,7 @@ fun MeetingDetailScreen(
                                         .fillMaxSize()
                                         .background(
                                             Brush.verticalGradient(
-                                                colors = listOf(Color.Transparent, Color(0xFF0F172A)),
+                                                colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background),
                                                 startY = 100f
                                             )
                                         )
@@ -89,22 +93,30 @@ fun MeetingDetailScreen(
                             }
                             
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val dateFormatter = remember { java.text.SimpleDateFormat("MMM dd, yyyy - HH:mm", java.util.Locale.getDefault()) }
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val statusColor = when(item.status) {
+                                        MeetingStatus.CANCELLED -> MaterialTheme.colorScheme.error
+                                        MeetingStatus.COMMENCED -> MaterialTheme.colorScheme.primary
+                                        MeetingStatus.FINALIZED -> MaterialTheme.colorScheme.outline
+                                        else -> tealColor
+                                    }
                                     Surface(
-                                        color = tealColor,
+                                        color = statusColor,
                                         shape = CircleShape
                                     ) {
                                         Text(
-                                            text = "UPCOMING EVENT",
+                                            text = item.status.name.replace("_", " "),
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF003731)
+                                            color = if (item.status == MeetingStatus.CANCELLED) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary
                                         )
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = tealColor, modifier = Modifier.size(14.dp))
-                                        Text(item.location, style = MaterialTheme.typography.labelMedium, color = tealColor)
+                                        Icon(Icons.Default.Schedule, contentDescription = null, tint = tealColor, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(dateFormatter.format(java.util.Date(item.eventTimestamp)), style = MaterialTheme.typography.labelMedium, color = tealColor)
                                     }
                                 }
                                 
@@ -115,84 +127,159 @@ fun MeetingDetailScreen(
                                     color = onSurface
                                 )
                                 
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(item.location, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
                                 Text(
                                     item.description.ifEmpty { "Join us for an epic gaming session! Bring your strategy and character sheets." },
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color(0xFF94A3B8)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                
+
                                 Spacer(modifier = Modifier.height(8.dp))
                                 
-                                Button(
-                                    onClick = { },
-                                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = tealColor),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text("RESERVE SEAT", fontWeight = FontWeight.Bold, color = Color(0xFF003731))
+                                val isParticipant = item.participantUids.contains(currentUserUid)
+                                val isHost = item.hostUid == currentUserUid
+                                val isFinalized = item.status == MeetingStatus.FINALIZED
+
+                                if (isHost) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (!isFinalized) {
+                                            val isCancelled = item.status == MeetingStatus.CANCELLED
+                                            
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                if (item.status == MeetingStatus.SCHEDULED) {
+                                                    Button(
+                                                        onClick = { viewModel.updateStatus(MeetingStatus.COMMENCED) },
+                                                        modifier = Modifier.weight(1f),
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) { Text("COMMENCE EARLY") }
+                                                } else if (item.status == MeetingStatus.COMMENCED) {
+                                                    Button(
+                                                        onClick = { viewModel.updateStatus(MeetingStatus.SCHEDULED) },
+                                                        modifier = Modifier.weight(1f),
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                                                    ) { Text("REVERT TO UPCOMING") }
+                                                }
+
+                                                if (!isCancelled) {
+                                                    Button(
+                                                        onClick = { viewModel.updateStatus(MeetingStatus.FINALIZED) },
+                                                        modifier = Modifier.weight(1f),
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
+                                                    ) { Text("FINALIZE") }
+                                                }
+                                            }
+
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(
+                                                    onClick = { 
+                                                        viewModel.updateStatus(
+                                                            if (isCancelled) MeetingStatus.SCHEDULED else MeetingStatus.CANCELLED
+                                                        ) 
+                                                    },
+                                                    modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) { 
+                                                    Text(if (isCancelled) "RESTORE MEETING" else "CANCEL MEETING") 
+                                                }
+
+                                                if (!isCancelled) {
+                                                    Button(
+                                                        onClick = { onNavigateToRoute(Screen.HostMeeting.createRoute(item.id)) },
+                                                        modifier = Modifier.weight(1f),
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)
+                                                    ) {
+                                                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text("EDIT")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        
+                                        Button(
+                                            onClick = { 
+                                                viewModel.softDelete() 
+                                                onNavigateBack()
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(8.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                        ) { 
+                                            Text("DELETE MEETING")
+                                        }
+                                    }
+                                } else {
+                                    Button(
+                                        onClick = { viewModel.toggleAttendance() },
+                                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (isParticipant) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primary,
+                                            contentColor = if (isParticipant) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        shape = RoundedCornerShape(12.dp),
+                                        enabled = !isJoining && item.status != MeetingStatus.CANCELLED && item.status != MeetingStatus.FINALIZED
+                                    ) {
+                                        if (isJoining) {
+                                            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                                        } else {
+                                            Text(
+                                                text = if (isParticipant) "LEAVE MEETING" else if (item.status == MeetingStatus.CANCELLED) "MEETING CANCELLED" else if (item.status == MeetingStatus.FINALIZED) "MEETING FINALIZED" else "CONFIRM ATTENDANCE",
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        // Countdown & Details (Mobile-optimized layout)
+                        // Details (Mobile-optimized layout)
                         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            // Countdown
-                            Surface(
-                                color = surfaceColor,
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, borderColor),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("COMMENCING IN", style = MaterialTheme.typography.labelSmall, color = Color(0xFF94A3B8))
-                                        Icon(Icons.Default.Timer, contentDescription = null, tint = tealColor, modifier = Modifier.size(16.dp))
-                                    }
-                                    
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        CountdownBox("02", "Days", tealColor, insetColor, Modifier.weight(1f))
-                                        CountdownBox("14", "Hrs", tealColor, insetColor, Modifier.weight(1f))
-                                        CountdownBox("55", "Min", tealColor, insetColor, Modifier.weight(1f))
-                                    }
-                                    
-                                    Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(borderColor)) {
-                                        Box(modifier = Modifier.fillMaxWidth(0.85f).fillMaxHeight().background(tealColor))
+                            // Countdown (Only if not commenced)
+                            if (item.status == MeetingStatus.SCHEDULED) {
+                                Surface(
+                                    color = surfaceColor,
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.dp, borderColor),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                            Text("COMMENCING IN", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Icon(Icons.Default.Timer, contentDescription = null, tint = tealColor, modifier = Modifier.size(16.dp))
+                                        }
+                                        
+                                        val now = System.currentTimeMillis()
+                                        val diff = item.eventTimestamp - now
+                                        val days = (diff / (1000 * 60 * 60 * 24)).coerceAtLeast(0)
+                                        val hours = ((diff / (1000 * 60 * 60)) % 24).coerceAtLeast(0)
+                                        val mins = ((diff / (1000 * 60)) % 60).coerceAtLeast(0)
+
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            CountdownBox(String.format(java.util.Locale.getDefault(), "%02d", days), "Days", tealColor, insetColor, Modifier.weight(1f))
+                                            CountdownBox(String.format(java.util.Locale.getDefault(), "%02d", hours), "Hrs", tealColor, insetColor, Modifier.weight(1f))
+                                            CountdownBox(String.format(java.util.Locale.getDefault(), "%02d", mins), "Min", tealColor, insetColor, Modifier.weight(1f))
+                                        }
+                                        
+                                        Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(borderColor)) {
+                                            Box(modifier = Modifier.fillMaxWidth(0.85f).fillMaxHeight().background(tealColor))
+                                        }
                                     }
                                 }
                             }
 
-                            // Game Queue
-                            Surface(
-                                color = surfaceColor,
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, borderColor),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text("Game Queue", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = onSurface)
-                                    
-                                    queuedGames.forEach { game ->
-                                        QueueItem(game.name, "Host", "12", tealColor, insetColor, game.imageUrl)
-                                    }
-                                    
-                                    if (queuedGames.isEmpty()) {
-                                        Text("No games proposed yet.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = { },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, borderColor)
-                                    ) {
-                                        Text("ADD PROPOSAL", style = MaterialTheme.typography.labelSmall, color = Color(0xFF94A3B8))
-                                    }
-                                }
-                            }
-                            
-                            // War Council
+                            // Attendants List
                             Surface(
                                 color = surfaceColor,
                                 shape = RoundedCornerShape(16.dp),
@@ -201,22 +288,43 @@ fun MeetingDetailScreen(
                             ) {
                                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Text("War Council", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = onSurface)
-                                        Text("${item.filledSlots} / ${item.totalSlots} Slots", style = MaterialTheme.typography.labelSmall, color = Color(0xFF94A3B8))
+                                        Text("Attendants", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = onSurface)
+                                        Text("${item.participantUids.size} Joined", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Box {
-                                            Box(modifier = Modifier.size(40.dp).background(Color(0xFF334155), CircleShape).border(1.dp, borderColor, CircleShape))
-                                            Box(modifier = Modifier.size(10.dp).background(tealColor, CircleShape).border(1.dp, surfaceColor, CircleShape).align(Alignment.BottomEnd))
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        participants.forEach { user ->
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                AsyncImage(
+                                                    model = user.photoUrl,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(32.dp).clip(CircleShape).border(1.dp, borderColor, CircleShape),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                                Text(
+                                                    text = user.displayName,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = onSurface
+                                                )
+                                                if (user.uid == item.hostUid) {
+                                                    Surface(
+                                                        color = tealColor.copy(alpha = 0.1f),
+                                                        shape = RoundedCornerShape(4.dp)
+                                                    ) {
+                                                        Text(
+                                                            "HOST",
+                                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = tealColor,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
-                                        Box(modifier = Modifier.size(40.dp).alpha(0.8f).background(Color(0xFF475569), CircleShape).border(1.dp, borderColor, CircleShape))
-                                        Box(modifier = Modifier.size(40.dp).alpha(0.8f).background(Color(0xFF1E293B), CircleShape).border(1.dp, borderColor, CircleShape))
-                                        Box(
-                                            modifier = Modifier.size(40.dp).border(1.dp, borderColor, RoundedCornerShape(8.dp)).clickable { },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFF475569), modifier = Modifier.size(16.dp))
+                                        
+                                        if (participants.isEmpty()) {
+                                            Text("No one has joined yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                                         }
                                     }
                                 }
@@ -224,7 +332,7 @@ fun MeetingDetailScreen(
                         }
                     }
                     
-                    // Discussion Board (Mission Log)
+                    // Chat (WIP Marker)
                     Surface(
                         color = surfaceColor,
                         shape = RoundedCornerShape(16.dp),
@@ -233,10 +341,24 @@ fun MeetingDetailScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Mission Log", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Chat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = onSurface)
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        shape = CircleShape
+                                    ) {
+                                        Text(
+                                            "WIP",
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
-                                    Icon(Icons.Default.FilterList, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Default.FilterList, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                                 }
                             }
                             
@@ -248,12 +370,12 @@ fun MeetingDetailScreen(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Surface(color = Color(0xFF1E293B).copy(alpha = 0.5f), shape = CircleShape) {
+                                    Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), shape = CircleShape) {
                                         Text(
                                             "New Mission: Protocol established",
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFF64748B),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -270,19 +392,20 @@ fun MeetingDetailScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     IconButton(onClick = { }) {
-                                        Icon(Icons.Default.AddCircle, contentDescription = null, tint = Color(0xFF64748B))
+                                        Icon(Icons.Default.AddCircle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                                     }
                                     Text(
                                         "Transmitting update...",
                                         modifier = Modifier.weight(1f),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = Color(0xFF475569)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                     )
                                     IconButton(
                                         onClick = { },
-                                        modifier = Modifier.background(tealColor, RoundedCornerShape(8.dp))
+                                        modifier = Modifier.background(tealColor, RoundedCornerShape(8.dp)),
+                                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary)
                                     ) {
-                                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(20.dp))
+                                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(20.dp))
                                     }
                                 }
                             }
@@ -307,38 +430,7 @@ fun CountdownBox(value: String, label: String, tealColor: Color, insetColor: Col
     ) {
         Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = tealColor)
-            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Color(0xFF64748B), fontSize = 8.sp)
-        }
-    }
-}
-
-@Composable
-fun QueueItem(title: String, proposer: String, votes: String, tint: Color, insetColor: Color, imageUrl: String? = null) {
-    Surface(
-        color = insetColor,
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (imageUrl != null) {
-                AsyncImage(
-                    model = imageUrl,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Box(modifier = Modifier.size(40.dp).background(Color(0xFF1E293B), RoundedCornerShape(4.dp)))
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.labelMedium, color = Color.White)
-                Text("Proposed by $proposer", style = MaterialTheme.typography.labelSmall, color = Color(0xFF64748B))
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-                Text(votes, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = tint)
-            }
+            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 8.sp)
         }
     }
 }
@@ -346,25 +438,25 @@ fun QueueItem(title: String, proposer: String, votes: String, tint: Color, inset
 @Composable
 fun MessageItem(author: String, time: String, content: String, tealColor: Color, insetColor: Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(modifier = Modifier.size(36.dp).background(Color(0xFF334155), RoundedCornerShape(8.dp)))
+        Box(modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(author, style = MaterialTheme.typography.labelMedium, color = tealColor, fontWeight = FontWeight.Bold)
-                Text(time, style = MaterialTheme.typography.labelSmall, color = Color(0xFF64748B))
+                Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Surface(
                 color = insetColor,
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(content, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                Text(content, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.Favorite, contentDescription = null, tint = Color(0xFF64748B), modifier = Modifier.size(14.dp))
-                    Text("2", style = MaterialTheme.typography.labelSmall, color = Color(0xFF64748B))
+                    Icon(Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                    Text("2", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text("Reply", style = MaterialTheme.typography.labelSmall, color = Color(0xFF64748B))
+                Text("Reply", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

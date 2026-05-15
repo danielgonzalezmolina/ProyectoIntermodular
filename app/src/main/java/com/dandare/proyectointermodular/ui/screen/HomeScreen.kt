@@ -24,13 +24,15 @@ fun HomeScreen(
     onNavigateToCollection: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigate: (String) -> Unit,
-    showScaffold: Boolean = true
+    showScaffold: Boolean = true,
+    photoUrl: String? = null
 ) {
     if (showScaffold) {
         Scaffold(
             topBar = {
                 VaultTopAppBar(
-                    onProfileClick = onNavigateToProfile
+                    onProfileClick = onNavigateToProfile,
+                    photoUrl = photoUrl
                 )
             },
             bottomBar = {

@@ -51,6 +51,7 @@ import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.components.detail.*
 import com.dandare.proyectointermodular.ui.navigation.Screen
 import com.dandare.proyectointermodular.ui.viewmodel.GameDetailViewModel
+import com.dandare.proyectointermodular.ui.viewmodel.MainViewModel
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -65,9 +66,11 @@ fun GameDetailScreen(
     onNavigateToEdit: (Int) -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToRegister: (Int) -> Unit,
-    viewModel: GameDetailViewModel = hiltViewModel()
+    viewModel: GameDetailViewModel = hiltViewModel(),
+    mainViewModel: MainViewModel = hiltViewModel()
 ) {
     val game by viewModel.game.collectAsState()
+    val user = mainViewModel.userData
     val subItems by viewModel.subItems.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val statusFilter by viewModel.statusFilter.collectAsState()
@@ -127,7 +130,8 @@ fun GameDetailScreen(
             VaultTopAppBar(
                 showBackButton = true,
                 onBackClick = onNavigateBack,
-                onProfileClick = onNavigateToProfile
+                onProfileClick = onNavigateToProfile,
+                photoUrl = user?.photoUrl
             )
         },
         floatingActionButton = {

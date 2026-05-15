@@ -28,7 +28,8 @@ fun VaultTopAppBar(
     showBackButton: Boolean = false,
     onBackClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    showProfile: Boolean = true
+    showProfile: Boolean = true,
+    photoUrl: String? = null
 ) {
     TopAppBar(
         title = {
@@ -57,7 +58,7 @@ fun VaultTopAppBar(
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                     ) {
                         AsyncImage(
-                            model = "https://lh3.googleusercontent.com/aida-public/AB6AXuB91mQogEd9ZnZiR_mln9Ezue5oNFRYQg1B6C36nCwhMqnCizMBA-Or44FR5P0xBzzrTzPTgEXnirvNSdvtOUCLtIWUTw6C_7STSgG7qK4YmitA0JMnqmtWp-2qrCxObYZ_gnsSnHwTafF3NUH683rTfOfCikpE5zyJj3VxGcKAsN5hy3eii__EatOemyXsEA5tvww3nWdu3W-_v6ePZt6MGAfSMa2gm11joqj9LXpSAEW_W-R8b2n_BtMad2AV6EvsUSnKAIs0r4yZ",
+                            model = photoUrl?.ifEmpty { null } ?: "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y",
                             contentDescription = "Profile",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop

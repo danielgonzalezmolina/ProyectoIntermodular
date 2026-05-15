@@ -1,9 +1,11 @@
 package com.dandare.proyectointermodular.data.repository
 
 import com.dandare.proyectointermodular.data.model.User
+import com.dandare.proyectointermodular.data.util.AppNotificationManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -11,7 +13,9 @@ import javax.inject.Singleton
 @Singleton
 class AuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val storage: FirebaseStorage,
+    private val notificationManager: AppNotificationManager
 ) {
     val currentUser get() = auth.currentUser
 
@@ -93,21 +97,49 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun sendFriendRequest(targetEmail: String): Result<Boolean> {
+    suspend fun sendFriendRequest(targetUid: String): Result<Boolean> {
         val currentUid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
-            val query = firestore.collection("users").whereEqualTo("email", targetEmail).get().await()
-            if (query.isEmpty) return Result.failure(Exception("User not found"))
-
-            val targetUid = query.documents[0].id
             if (targetUid == currentUid) return Result.failure(Exception("Cannot add yourself"))
 
             firestore.collection("users").document(targetUid)
                 .update("pendingRequests", FieldValue.arrayUnion(currentUid))
                 .await()
+            
+            notificationManager.showNotification(
+                "Friend Request",
+                "You have a new friend request!"
+            )
+
             Result.success(true)
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    suspend fun searchUsers(query: String): List<User> {
+        return try {
+            val currentUid = auth.currentUser?.uid
+            // Note: Simple search. Real apps use Algolia/ElasticSearch for better matching.
+            // We'll search by exact email or prefix of display name
+            val emailResults = firestore.collection("users")
+                .whereEqualTo("email", query)
+                .get()
+                .await()
+                .toObjects(User::class.java)
+
+            val nameResults = firestore.collection("users")
+                .whereGreaterThanOrEqualTo("displayName", query)
+                .whereLessThanOrEqualTo("displayName", query + "\uf8ff")
+                .get()
+                .await()
+                .toObjects(User::class.java)
+
+            (emailResults + nameResults)
+                .distinctBy { it.uid }
+                .filter { it.uid != currentUid }
+        } catch (e: Exception) {
+            emptyList()
         }
     }
 
@@ -151,6 +183,39 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    suspend fun updateBio(newBio: String): Result<Boolean> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
+        return try {
+            firestore.collection("users").document(uid).update("bio", newBio).await()
+            Result.success(true)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateGender(newGender: String): Result<Boolean> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
+        return try {
+            firestore.collection("users").document(uid).update("gender", newGender).await()
+            Result.success(true)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun uploadProfilePicture(uri: android.net.Uri): Result<String> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
+        return try {
+            val ref = storage.reference.child("profile_pictures/$uid.jpg")
+            ref.putFile(uri).await()
+            val url = ref.downloadUrl.await().toString()
+            firestore.collection("users").document(uid).update("photoUrl", url).await()
+            Result.success(url)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun updatePhotoUrl(newUrl: String): Result<Boolean> {
         val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -167,6 +232,24 @@ class AuthRepository @Inject constructor(
             Result.success(true)
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    suspend fun resendVerificationEmail(): Result<Boolean> {
+        return try {
+            auth.currentUser?.sendEmailVerification()?.await()
+            Result.success(true)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun checkVerificationStatus(): Boolean {
+        return try {
+            auth.currentUser?.reload()?.await()
+            auth.currentUser?.isEmailVerified ?: false
+        } catch (e: Exception) {
+            false
         }
     }
 }

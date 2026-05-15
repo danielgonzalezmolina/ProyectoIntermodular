@@ -14,9 +14,11 @@ sealed class Screen(val route: String) {
     }
     object Profile : Screen("profile")
     object Meetings : Screen("meetings")
-    object HostMeeting : Screen("host_meeting")
+    object HostMeeting : Screen("host_meeting?meetingId={meetingId}") {
+        fun createRoute(meetingId: String? = null) = if (meetingId != null) "host_meeting?meetingId=$meetingId" else "host_meeting"
+    }
     object MeetingDetail : Screen("meeting_detail/{meetingId}") {
-        fun createRoute(meetingId: Int) = "meeting_detail/$meetingId"
+        fun createRoute(meetingId: String) = "meeting_detail/$meetingId"
     }
     object Settings : Screen("settings")
     object Login : Screen("login")

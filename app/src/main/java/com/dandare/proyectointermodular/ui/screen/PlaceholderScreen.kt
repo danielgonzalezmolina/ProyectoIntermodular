@@ -44,6 +44,7 @@ fun PlaceholderScreen(
                 onProfileClick = onProfileClick
             )
         },
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             VaultNavigationBar(
                 currentRoute = title.lowercase(),

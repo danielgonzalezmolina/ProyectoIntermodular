@@ -5,6 +5,8 @@ data class User(
     val email: String = "",
     val displayName: String = "",
     val photoUrl: String = "",
+    val bio: String = "",
+    val gender: String = "",
     val friendsUids: List<String> = emptyList(),
     val pendingRequests: List<String> = emptyList()
 )
