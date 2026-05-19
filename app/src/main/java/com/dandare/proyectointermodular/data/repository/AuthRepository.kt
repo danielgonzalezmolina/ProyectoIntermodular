@@ -10,6 +10,20 @@ import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Repositorio de autenticación y gestión de usuarios.
+ *
+ * Centraliza todas las operaciones relacionadas con Firebase Authentication y
+ * los documentos de usuario en Firestore: inicio de sesión, registro, gestión de
+ * amistades, actualización de perfil y cambio de contraseña.
+ *
+ * @param auth Instancia de Firebase Authentication.
+ * @param firestore Instancia de Firebase Firestore.
+ * @param storage Instancia de Firebase Storage para fotos de perfil.
+ * @param notificationManager Gestor de notificaciones locales.
+ *
+ * @author Daniel González Molina
+ */
 @Singleton
 class AuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
@@ -17,8 +31,17 @@ class AuthRepository @Inject constructor(
     private val storage: FirebaseStorage,
     private val notificationManager: AppNotificationManager
 ) {
+    /** Usuario de Firebase Authentication actualmente autenticado, o `null` si no hay sesión. */
     val currentUser get() = auth.currentUser
 
+    /**
+     * Inicia sesión con correo electrónico y contraseña.
+     * Requiere que el correo esté verificado; de lo contrario devuelve un fallo.
+     *
+     * @param email Correo electrónico del usuario.
+     * @param pass Contraseña.
+     * @return [Result] con `true` si el inicio de sesión es correcto.
+     */
     suspend fun login(email: String, pass: String): Result<Boolean> {
         return try {
             val result = auth.signInWithEmailAndPassword(email, pass).await()
@@ -32,6 +55,15 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Registra una nueva cuenta con correo electrónico, contraseña y nombre de usuario.
+     * Crea el documento de usuario en Firestore y envía un correo de verificación.
+     *
+     * @param email Correo electrónico de la nueva cuenta.
+     * @param pass Contraseña elegida.
+     * @param displayName Nombre de usuario visible.
+     * @return [Result] con `true` si el registro es correcto.
+     */
     suspend fun register(email: String, pass: String, displayName: String): Result<Boolean> {
         return try {
             val result = auth.createUserWithEmailAndPassword(email, pass).await()
@@ -55,10 +87,17 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /** Cierra la sesión del usuario actualmente autenticado. */
     fun logout() {
         auth.signOut()
     }
 
+    /**
+     * Obtiene los datos del perfil de un usuario desde Firestore.
+     *
+     * @param uid UID de Firebase del usuario buscado.
+     * @return Objeto [User] o `null` si no existe o se produce un error.
+     */
     suspend fun getUserData(uid: String): User? {
         return try {
             val document = firestore.collection("users").document(uid).get().await()
@@ -68,6 +107,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Añade un usuario a la lista de amigos del usuario actual (sin solicitud mutua).
+     *
+     * @param friendUid UID del usuario a añadir como amigo.
+     * @return [Result] con `true` si la operación es correcta.
+     */
     suspend fun addFriend(friendUid: String): Result<Boolean> {
         val currentUid = auth.currentUser?.uid ?: return Result.failure(Exception("No user logged in"))
         return try {
@@ -84,6 +129,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Obtiene los perfiles de los usuarios cuyo UID está en la lista proporcionada.
+     *
+     * @param friendsUids Lista de UIDs de amigos.
+     * @return Lista de objetos [User] o lista vacía en caso de error.
+     */
     suspend fun getFriends(friendsUids: List<String>): List<User> {
         return try {
             if (friendsUids.isEmpty()) return emptyList()
@@ -97,6 +148,13 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Envía una solicitud de amistad al usuario indicado añadiéndose a su lista de pendientes.
+     * Muestra una notificación local al remitente como confirmación de envío.
+     *
+     * @param targetUid UID del usuario destinatario de la solicitud.
+     * @return [Result] con `true` si la operación es correcta.
+     */
     suspend fun sendFriendRequest(targetUid: String): Result<Boolean> {
         val currentUid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -117,6 +175,13 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Busca usuarios por correo electrónico exacto o por prefijo de nombre de usuario.
+     * Excluye al usuario actual de los resultados.
+     *
+     * @param query Texto de búsqueda (correo o inicio del nombre).
+     * @return Lista de [User] coincidentes o lista vacía en caso de error.
+     */
     suspend fun searchUsers(query: String): List<User> {
         return try {
             val currentUid = auth.currentUser?.uid
@@ -143,6 +208,13 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Acepta una solicitud de amistad pendiente usando un batch de Firestore.
+     * Añade mutuamente a ambos usuarios en sus respectivas listas de amigos y elimina la solicitud.
+     *
+     * @param senderUid UID del usuario que envió la solicitud.
+     * @return [Result] con `true` si la operación es correcta.
+     */
     suspend fun acceptFriendRequest(senderUid: String): Result<Boolean> {
         val currentUid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -161,6 +233,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Rechaza una solicitud de amistad eliminando al remitente de la lista de pendientes.
+     *
+     * @param senderUid UID del usuario que envió la solicitud.
+     * @return [Result] con `true` si la operación es correcta.
+     */
     suspend fun declineFriendRequest(senderUid: String): Result<Boolean> {
         val currentUid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -173,6 +251,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Actualiza el nombre de usuario visible en Firestore.
+     *
+     * @param newName Nuevo nombre de usuario.
+     * @return [Result] con `true` si la actualización es correcta.
+     */
     suspend fun updateDisplayName(newName: String): Result<Boolean> {
         val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -183,6 +267,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Actualiza la biografía del usuario en Firestore.
+     *
+     * @param newBio Nuevo texto de presentación.
+     * @return [Result] con `true` si la actualización es correcta.
+     */
     suspend fun updateBio(newBio: String): Result<Boolean> {
         val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -193,6 +283,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Actualiza el género del usuario en Firestore.
+     *
+     * @param newGender Nuevo valor de género.
+     * @return [Result] con `true` si la actualización es correcta.
+     */
     suspend fun updateGender(newGender: String): Result<Boolean> {
         val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -203,6 +299,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Sube una imagen de perfil a Firebase Storage y actualiza la URL en Firestore.
+     *
+     * @param uri URI de la imagen a subir.
+     * @return [Result] con la URL pública de descarga si la subida es correcta.
+     */
     suspend fun uploadProfilePicture(uri: android.net.Uri): Result<String> {
         val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -216,6 +318,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Actualiza directamente la URL de la foto de perfil en Firestore sin subir ningún archivo.
+     *
+     * @param newUrl Nueva URL de la foto de perfil.
+     * @return [Result] con `true` si la actualización es correcta.
+     */
     suspend fun updatePhotoUrl(newUrl: String): Result<Boolean> {
         val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
         return try {
@@ -226,6 +334,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Cambia la contraseña de la cuenta de Firebase Authentication del usuario actual.
+     *
+     * @param newPass Nueva contraseña.
+     * @return [Result] con `true` si el cambio es correcto.
+     */
     suspend fun updatePassword(newPass: String): Result<Boolean> {
         return try {
             auth.currentUser?.updatePassword(newPass)?.await()
@@ -235,6 +349,11 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Reenvía el correo de verificación al usuario actualmente autenticado.
+     *
+     * @return [Result] con `true` si el correo se envía correctamente.
+     */
     suspend fun resendVerificationEmail(): Result<Boolean> {
         return try {
             auth.currentUser?.sendEmailVerification()?.await()
@@ -244,6 +363,11 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Recarga el estado del usuario desde Firebase y comprueba si el correo está verificado.
+     *
+     * @return `true` si el correo ha sido verificado, `false` en caso contrario o si hay error.
+     */
     suspend fun checkVerificationStatus(): Boolean {
         return try {
             auth.currentUser?.reload()?.await()

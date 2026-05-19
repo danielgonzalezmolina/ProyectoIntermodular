@@ -11,17 +11,29 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * ViewModel compartido por la pantalla principal del paginador (MainPagerScreen).
+ *
+ * Carga los datos del usuario autenticado al inicializarse y los expone
+ * para que las pantallas hijas puedan acceder al perfil sin solicitudes adicionales.
+ *
+ * @param repository Repositorio de autenticación y datos de usuario.
+ *
+ * @author Daniel González Molina
+ */
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val repository: AuthRepository
 ) : ViewModel() {
 
+    /** Datos del usuario actualmente autenticado. */
     var userData by mutableStateOf<User?>(null)
 
     init {
         loadUserData()
     }
 
+    /** Carga los datos del usuario autenticado desde Firestore. */
     fun loadUserData() {
         val uid = repository.currentUser?.uid ?: return
         viewModelScope.launch {

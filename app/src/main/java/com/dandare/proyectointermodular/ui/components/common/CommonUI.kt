@@ -21,6 +21,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
+/**
+ * Barra superior de la aplicación GameVault.
+ *
+ * Muestra el título de la pantalla en el color primario del tema. Opcionalmente
+ * muestra un botón de retroceso a la izquierda y/o el avatar del usuario a la derecha.
+ *
+ * @param title Texto del título mostrado en la barra.
+ * @param showBackButton Si `true`, muestra el icono de retroceso.
+ * @param onBackClick Callback invocado al pulsar el botón de retroceso.
+ * @param onProfileClick Callback invocado al pulsar el avatar del usuario.
+ * @param showProfile Si `true`, muestra el avatar del usuario.
+ * @param photoUrl URL de la foto de perfil del usuario.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VaultTopAppBar(
@@ -74,6 +89,17 @@ fun VaultTopAppBar(
     )
 }
 
+/**
+ * Barra de navegación inferior de la aplicación.
+ *
+ * Muestra tres destinos: Home, Collection y Meetings. Resalta el elemento activo
+ * según la ruta indicada en [currentRoute] y notifica la selección mediante [onNavigate].
+ *
+ * @param currentRoute Ruta activa usada para resaltar el elemento seleccionado.
+ * @param onNavigate Callback invocado con la ruta del destino seleccionado.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun VaultNavigationBar(
     currentRoute: String,

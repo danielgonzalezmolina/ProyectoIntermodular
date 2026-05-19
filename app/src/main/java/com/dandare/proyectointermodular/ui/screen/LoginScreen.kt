@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.dandare.proyectointermodular.ui.viewmodel.LoginViewModel
+
 /**
  * Pantalla de inicio de sesión y registro de la aplicación.
  *

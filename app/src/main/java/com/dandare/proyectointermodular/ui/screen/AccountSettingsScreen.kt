@@ -33,6 +33,18 @@ import com.dandare.proyectointermodular.ui.viewmodel.AccountSettingsViewModel
 import java.io.File
 import java.util.Objects
 
+/**
+ * Pantalla de configuración de cuenta del usuario.
+ *
+ * Permite actualizar el nombre de pantalla, la biografía, el género, la foto de perfil
+ * (desde cámara o galería) y la contraseña. Muestra mensajes de confirmación o error
+ * para cada operación.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ * @param viewModel ViewModel que gestiona el estado de la configuración de cuenta.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountSettingsScreen(

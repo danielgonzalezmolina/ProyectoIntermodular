@@ -21,6 +21,20 @@ import com.dandare.proyectointermodular.ui.screen.ProfileScreen
 import com.dandare.proyectointermodular.ui.screen.RegisterItemScreen
 import com.dandare.proyectointermodular.ui.screen.SettingsScreen
 
+/**
+ * Grafo de navegación principal de la aplicación.
+ *
+ * Configura el [NavHost] con todas las rutas disponibles y gestiona las transiciones
+ * animadas entre pantallas (deslizamiento horizontal con fade). La pantalla inicial
+ * se determina externamente según el estado de autenticación del usuario.
+ *
+ * Las rutas de Home, Collection y Meetings se redirigen al [MainPagerScreen] con
+ * la página correspondiente en lugar de navegar a pantallas independientes.
+ *
+ * @param startDestination Ruta inicial de navegación. Por defecto es [Screen.Login.route].
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun AppNavigation(
     startDestination: String = Screen.Login.route

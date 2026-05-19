@@ -19,6 +19,25 @@ import com.dandare.proyectointermodular.data.model.GameTag
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.automirrored.filled.StarHalf
 
+/**
+ * Componentes reutilizables del formulario de registro y edición de elementos.
+ *
+ * Incluye chips de estado, encabezados de sección, la barra de estrellas interactiva,
+ * el selector de etiquetas predefinidas y el sistema de etiquetas de usuario.
+ *
+ * @author Daniel González Molina
+ */
+
+/**
+ * Chip de filtro para seleccionar el estado del elemento.
+ *
+ * @param selected `true` si este chip está seleccionado.
+ * @param onClick Callback invocado al pulsar el chip.
+ * @param label Texto de la opción de estado.
+ * @param selectedColor Color de fondo cuando el chip está seleccionado.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun StatusChip(
     selected: Boolean,
@@ -38,6 +57,14 @@ fun StatusChip(
     )
 }
 
+/**
+ * Encabezado de sección con icono y título en color primario.
+ *
+ * @param title Texto del título de la sección.
+ * @param icon Icono representativo de la sección.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun SectionHeader(title: String, icon: ImageVector) {
     Row(
@@ -55,6 +82,18 @@ fun SectionHeader(title: String, icon: ImageVector) {
     }
 }
 
+/**
+ * Barra de valoración de 5 estrellas interactiva (escala 0–10).
+ *
+ * Muestra estrellas completas, medias y vacías. Al tocar la mitad izquierda de una
+ * estrella se asigna el valor impar; la mitad derecha asigna el valor par.
+ *
+ * @param rating Valoración actual en la escala 0.0–10.0.
+ * @param onRatingChange Callback invocado con el nuevo valor al pulsar una estrella.
+ * @param modifier Modificador opcional de Compose.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun StarRatingBar(
     rating: Double,
@@ -87,6 +126,18 @@ fun StarRatingBar(
     }
 }
 
+/**
+ * Selector de etiquetas predefinidas del sistema ([GameTag]).
+ *
+ * Muestra todas las categorías disponibles como [FilterChip] y permite seleccionar
+ * o deseleccionar cada una.
+ *
+ * @param selectedTags Lista de etiquetas actualmente seleccionadas.
+ * @param onTagsChange Callback invocado con la nueva lista al cambiar la selección.
+ * @param modifier Modificador opcional de Compose.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun DefaultTagSelector(
     selectedTags: List<GameTag>,
@@ -116,6 +167,18 @@ fun DefaultTagSelector(
     }
 }
 
+/**
+ * Sistema de etiquetas personalizadas del usuario.
+ *
+ * Permite escribir y confirmar etiquetas (con Enter o el botón +) y eliminarlas
+ * individualmente pulsando sobre el chip correspondiente.
+ *
+ * @param tags Lista de etiquetas actualmente asignadas.
+ * @param onTagsChange Callback invocado con la lista actualizada al añadir o eliminar.
+ * @param modifier Modificador opcional de Compose.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun TagSystem(
     tags: List<String>,

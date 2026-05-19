@@ -24,6 +24,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
+/**
+ * Componentes reutilizables de la pantalla de detalle de un juego.
+ *
+ * Incluye chips de estado, tarjetas de estadísticas, chips de mecanismo y la sección
+ * de galería de imágenes con soporte para zoom.
+ *
+ * @author Daniel González Molina
+ */
+
+/**
+ * Chip de estado con fondo semitransparente del color indicado.
+ *
+ * @param text Texto del estado a mostrar.
+ * @param color Color base del chip.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun BadgeChip(text: String, color: Color) {
     Surface(
@@ -41,6 +58,17 @@ fun BadgeChip(text: String, color: Color) {
     }
 }
 
+/**
+ * Tarjeta de estadística estilo bento con icono, etiqueta y valor.
+ *
+ * @param modifier Modificador opcional de Compose.
+ * @param icon Icono representativo de la estadística.
+ * @param label Nombre de la estadística en mayúsculas.
+ * @param value Valor de la estadística a mostrar.
+ * @param isPlaceholder Si `true`, aplica estilo atenuado para valores vacíos.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun BentoStatCard(
     modifier: Modifier = Modifier,
@@ -82,6 +110,13 @@ fun BentoStatCard(
     }
 }
 
+/**
+ * Chip de mecanismo de juego con estilo de contenedor secundario.
+ *
+ * @param text Nombre del mecanismo o categoría a mostrar.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun MechanismChip(text: String) {
     Surface(
@@ -98,6 +133,18 @@ fun MechanismChip(text: String) {
     }
 }
 
+/**
+ * Sección de galería de imágenes adicionales del juego.
+ *
+ * Muestra una fila horizontal de miniaturas con un botón para añadir nuevas imágenes.
+ * Al pulsar una miniatura se abre un visor con soporte para gestos de zoom y desplazamiento.
+ *
+ * @param images Lista de URIs o rutas locales de las imágenes de la galería.
+ * @param onAddImage Callback invocado para lanzar el selector de imágenes del sistema.
+ * @param onImageClick Callback invocado con el índice de la imagen pulsada.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun GameGallerySection(images: List<String>, onAddImage: () -> Unit, onImageClick: (Int) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {

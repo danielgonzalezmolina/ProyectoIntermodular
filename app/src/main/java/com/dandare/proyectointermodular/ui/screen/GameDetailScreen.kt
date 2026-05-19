@@ -58,6 +58,24 @@ import java.util.Date
 import java.util.Locale
 import java.util.Objects
 
+/**
+ * Pantalla de detalle de un elemento de la colección.
+ *
+ * Muestra la información completa del juego: imagen de portada, valoración, descripción,
+ * estadísticas y galería de imágenes. También lista los subelementos asociados con
+ * las mismas capacidades de filtrado y ordenación que la pantalla de colección.
+ * Permite seleccionar imágenes adicionales para la galería con el selector del sistema.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ * @param onNavigateToDetail Callback para navegar al detalle de un subelemento por su ID.
+ * @param onNavigateToEdit Callback para navegar al formulario de edición por ID.
+ * @param onNavigateToProfile Callback para navegar al perfil del usuario.
+ * @param onNavigateToRegister Callback para registrar un subelemento bajo el ID indicado.
+ * @param viewModel ViewModel que gestiona el estado del detalle del juego.
+ * @param mainViewModel ViewModel compartido para obtener los datos del usuario.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameDetailScreen(

@@ -23,6 +23,21 @@ import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
+/**
+ * ViewModel que gestiona el formulario multistep de creación y edición de reuniones.
+ *
+ * Cuando el [SavedStateHandle] contiene un `meetingId` válido, el formulario se
+ * precarga con los datos de la reunión existente (modo edición). Sin él crea una
+ * reunión nueva. La imagen de portada se extrae automáticamente del primer juego
+ * seleccionado.
+ *
+ * @param meetingRepository Repositorio de reuniones (Firestore).
+ * @param collectionRepository Repositorio de la colección de juegos.
+ * @param authRepository Repositorio de autenticación y datos de usuario.
+ * @param savedStateHandle Handle de estado guardado con `meetingId` opcional.
+ *
+ * @author Daniel González Molina
+ */
 @HiltViewModel
 class HostMeetingViewModel @Inject constructor(
     private val meetingRepository: MeetingRepository,
@@ -35,39 +50,51 @@ class HostMeetingViewModel @Inject constructor(
         it.isNotBlank() && it != "{meetingId}"
     }
 
+    /** Paso actual del formulario multistep (0–3). */
     private val _currentStep = MutableStateFlow(0)
     val currentStep = _currentStep.asStateFlow()
 
+    /** Título de la reunión. */
     private val _title = MutableStateFlow("")
     val title = _title.asStateFlow()
 
+    /** Descripción de la reunión. */
     private val _description = MutableStateFlow("")
     val description = _description.asStateFlow()
 
+    /** Marca de tiempo Unix (ms) del evento. */
     private val _eventTimestamp = MutableStateFlow(System.currentTimeMillis())
     val eventTimestamp = _eventTimestamp.asStateFlow()
 
+    /** Lugar de celebración de la reunión. */
     private val _location = MutableStateFlow("")
     val location = _location.asStateFlow()
 
+    /** Identificadores de los juegos seleccionados para la reunión. */
     private val _selectedGameIds = MutableStateFlow<Set<Int>>(emptySet())
     val selectedGameIds = _selectedGameIds.asStateFlow()
 
+    /** UIDs de los amigos invitados. */
     private val _selectedFriendUids = MutableStateFlow<Set<String>>(emptySet())
     val selectedFriendUids = _selectedFriendUids.asStateFlow()
 
+    /** Número total de plazas disponibles. */
     private val _totalSlots = MutableStateFlow(4)
     val totalSlots = _totalSlots.asStateFlow()
 
+    /** Lista de amigos del usuario actual disponibles para invitar. */
     private val _friends = MutableStateFlow<List<User>>(emptyList())
     val friends = _friends.asStateFlow()
 
+    /** `true` cuando la reunión ha sido guardada con éxito. */
     private val _isSaved = MutableStateFlow(false)
     val isSaved = _isSaved.asStateFlow()
 
+    /** `true` mientras se realiza una operación asíncrona. */
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
 
+    /** Lista de juegos disponibles para seleccionar en la reunión. */
     val availableGames: StateFlow<List<CollectionItem>> = collectionRepository.getAllItems()
         .stateIn(
             scope = viewModelScope,
@@ -109,37 +136,54 @@ class HostMeetingViewModel @Inject constructor(
         }
     }
 
+    /** Actualiza el título de la reunión. */
     fun onTitleChange(value: String) { _title.value = value }
+    /** Actualiza la descripción de la reunión. */
     fun onDescriptionChange(value: String) { _description.value = value }
+    /** Actualiza el lugar de la reunión. */
     fun onLocationChange(value: String) { _location.value = value }
+    /** Actualiza el número total de plazas. */
     fun onTotalSlotsChange(value: Int) { _totalSlots.value = value }
 
+    /**
+     * Actualiza la marca de tiempo del evento.
+     * @param value Nuevo valor en milisegundos Unix.
+     */
     fun onEventTimestampChange(value: Long) {
         _eventTimestamp.value = value
     }
 
+    /** Avanza al siguiente paso del formulario (máximo paso 3). */
     fun nextStep() {
         if (_currentStep.value < 3) {
             _currentStep.value += 1
         }
     }
 
+    /** Retrocede al paso anterior del formulario (mínimo paso 0). */
     fun previousStep() {
         if (_currentStep.value > 0) {
             _currentStep.value -= 1
         }
     }
 
+    /** Activa o desactiva la selección del juego con el identificador [gameId]. */
     fun toggleGameSelection(gameId: Int) {
         val current = _selectedGameIds.value
         _selectedGameIds.value = if (gameId in current) current - gameId else current + gameId
     }
 
+    /** Activa o desactiva la invitación al amigo con el UID [uid]. */
     fun toggleFriendSelection(uid: String) {
         val current = _selectedFriendUids.value
         _selectedFriendUids.value = if (uid in current) current - uid else current + uid
     }
 
+    /**
+     * Guarda la reunión en Firestore (crea o actualiza según [meetingId]).
+     * La imagen de portada se extrae automáticamente del primer juego seleccionado.
+     * No hace nada si [title] está vacío o no hay usuario autenticado.
+     */
     fun finalizeSetup() {
         if (_title.value.isBlank()) return
         val hostUid = authRepository.currentUser?.uid ?: return

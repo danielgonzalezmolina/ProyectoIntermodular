@@ -2,6 +2,14 @@ package com.dandare.proyectointermodular.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Paleta de colores del tema GameVault.
+ *
+ * Define los colores base utilizados tanto en el esquema oscuro como en el claro
+ * de la aplicación. Los nombres siguen la convención de Material Design 3.
+ *
+ * @author Daniel González Molina
+ */
 // GameVault Theme Palette
 // Restored to original colors as requested
 

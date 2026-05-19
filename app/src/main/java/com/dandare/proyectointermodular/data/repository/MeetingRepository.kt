@@ -12,13 +12,31 @@ import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Repositorio que gestiona las operaciones de quedadas en Firebase Firestore.
+ *
+ * Proporciona flujos reactivos en tiempo real mediante listeners de Firestore
+ * y operaciones de escritura asíncronas para crear, actualizar y eliminar quedadas.
+ * El borrado es lógico (cambia el estado a [MeetingStatus.DELETED]) en lugar de físico.
+ *
+ * @param firestore Instancia de Firebase Firestore.
+ * @param notificationManager Gestor de notificaciones locales para avisos de invitación.
+ *
+ * @author Daniel González Molina
+ */
 @Singleton
 class MeetingRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val notificationManager: AppNotificationManager
 ) {
+    /** Referencia a la colección `meetings` en Firestore. */
     private val meetingsCollection = firestore.collection("meetings")
 
+    /**
+     * Obtiene en tiempo real todas las quedadas que no están marcadas como eliminadas.
+     *
+     * @return Flujo reactivo con la lista de [Meeting] actualizada en tiempo real.
+     */
     fun getAllMeetings(): Flow<List<Meeting>> = callbackFlow {
         val subscription = try {
             meetingsCollection
@@ -42,6 +60,12 @@ class MeetingRepository @Inject constructor(
         awaitClose { subscription?.remove() }
     }
 
+    /**
+     * Observa en tiempo real los cambios de una quedada concreta.
+     *
+     * @param id ID del documento de la quedada en Firestore.
+     * @return Flujo reactivo con la [Meeting] actualizada o `null` si no existe.
+     */
     fun getMeetingFlow(id: String): Flow<Meeting?> = callbackFlow {
         val subscription = try {
             meetingsCollection.document(id)
@@ -65,6 +89,12 @@ class MeetingRepository @Inject constructor(
         awaitClose { subscription?.remove() }
     }
 
+    /**
+     * Obtiene una quedada puntualmente (una sola lectura) por su ID.
+     *
+     * @param id ID del documento en Firestore.
+     * @return La [Meeting] encontrada o `null` si no existe o hay un error.
+     */
     suspend fun getMeetingById(id: String): Meeting? {
         return try {
             val document = meetingsCollection.document(id).get().await()
@@ -74,6 +104,13 @@ class MeetingRepository @Inject constructor(
         }
     }
 
+    /**
+     * Crea una nueva quedada en Firestore asignándole un ID único.
+     * Muestra una notificación local si se han invitado amigos.
+     *
+     * @param meeting Objeto [Meeting] con los datos del nuevo evento.
+     * @return [Result] con el ID del documento creado.
+     */
     suspend fun createMeeting(meeting: Meeting): Result<String> {
         return try {
             val docRef = meetingsCollection.document()
@@ -94,6 +131,13 @@ class MeetingRepository @Inject constructor(
         }
     }
 
+    /**
+     * Añade al usuario a la lista de participantes e incrementa los slots ocupados.
+     *
+     * @param meetingId ID de la quedada.
+     * @param userUid UID del usuario que se une.
+     * @return [Result] con `true` si la operación es correcta.
+     */
     suspend fun joinMeeting(meetingId: String, userUid: String): Result<Boolean> {
         return try {
             meetingsCollection.document(meetingId)
@@ -108,6 +152,13 @@ class MeetingRepository @Inject constructor(
         }
     }
 
+    /**
+     * Elimina al usuario de la lista de participantes y decrementa los slots ocupados.
+     *
+     * @param meetingId ID de la quedada.
+     * @param userUid UID del usuario que abandona.
+     * @return [Result] con `true` si la operación es correcta.
+     */
     suspend fun leaveMeeting(meetingId: String, userUid: String): Result<Boolean> {
         return try {
             meetingsCollection.document(meetingId)
@@ -122,6 +173,13 @@ class MeetingRepository @Inject constructor(
         }
     }
 
+    /**
+     * Actualiza el estado de una quedada en Firestore.
+     *
+     * @param meetingId ID de la quedada.
+     * @param status Nuevo estado [MeetingStatus].
+     * @return [Result] con `true` si la actualización es correcta.
+     */
     suspend fun updateMeetingStatus(meetingId: String, status: MeetingStatus): Result<Boolean> {
         return try {
             meetingsCollection.document(meetingId)
@@ -133,6 +191,12 @@ class MeetingRepository @Inject constructor(
         }
     }
 
+    /**
+     * Sobreescribe completamente el documento de una quedada en Firestore.
+     *
+     * @param meeting Objeto [Meeting] actualizado con todos sus campos.
+     * @return [Result] con `true` si la escritura es correcta.
+     */
     suspend fun updateMeeting(meeting: Meeting): Result<Boolean> {
         return try {
             meetingsCollection.document(meeting.id).set(meeting).await()
@@ -142,6 +206,12 @@ class MeetingRepository @Inject constructor(
         }
     }
 
+    /**
+     * Realiza un borrado lógico de la quedada cambiando su estado a [MeetingStatus.DELETED].
+     *
+     * @param id ID de la quedada a eliminar.
+     * @return [Result] con `true` si el borrado lógico es correcto.
+     */
     suspend fun deleteMeetingById(id: String): Result<Boolean> {
         return updateMeetingStatus(id, MeetingStatus.DELETED)
     }

@@ -17,6 +17,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 
+/**
+ * Pantalla de información sobre la aplicación GameVault.
+ *
+ * Muestra el nombre de la aplicación, la descripción del proyecto, el autor y
+ * los datos de contacto. Sirve como pantalla estática de presentación.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(

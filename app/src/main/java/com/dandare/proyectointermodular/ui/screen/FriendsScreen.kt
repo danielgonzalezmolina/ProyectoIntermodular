@@ -24,6 +24,19 @@ import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.viewmodel.FriendsViewModel
 import com.dandare.proyectointermodular.ui.viewmodel.MainViewModel
 
+/**
+ * Pantalla de gestión de amigos.
+ *
+ * Muestra la lista de amigos actuales, las solicitudes de amistad pendientes y un
+ * buscador de usuarios. La búsqueda se activa automáticamente a partir de 3 caracteres.
+ * Permite enviar, aceptar y rechazar solicitudes de amistad.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ * @param viewModel ViewModel que gestiona el estado de amigos y solicitudes.
+ * @param mainViewModel ViewModel compartido para obtener los datos del usuario actual.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FriendsScreen(

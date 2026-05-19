@@ -25,6 +25,19 @@ import com.dandare.proyectointermodular.data.model.User
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.viewmodel.HostMeetingViewModel
 
+/**
+ * Pantalla de creación y edición de reuniones mediante un formulario multistep.
+ *
+ * Guía al usuario a través de cuatro pasos: información básica, fecha y lugar,
+ * selección de juegos e invitación de amigos. Cuando el `meetingId` está presente
+ * en el back stack, el formulario se precarga en modo edición.
+ * Navega automáticamente atrás una vez guardada la reunión.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ * @param viewModel ViewModel que gestiona el estado del formulario de reunión.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HostMeetingScreen(

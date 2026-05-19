@@ -22,6 +22,24 @@ import com.dandare.proyectointermodular.ui.components.common.VaultNavigationBar
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.viewmodel.CollectionViewModel
 
+/**
+ * Pantalla de la colección de juegos del usuario.
+ *
+ * Muestra la lista de elementos de nivel superior de la colección con soporte para
+ * búsqueda de texto, filtrado por estado y etiquetas, y ordenación. Puede mostrarse
+ * con o sin Scaffold según si está embebida en el paginador principal.
+ *
+ * @param onNavigateToRegister Callback para navegar al formulario de registro de nuevo elemento.
+ * @param onNavigateToDetail Callback para navegar al detalle de un elemento por su ID.
+ * @param onNavigateToEdit Callback para navegar al formulario de edición de un elemento.
+ * @param onNavigateToProfile Callback para navegar al perfil del usuario.
+ * @param onNavigate Callback genérico de navegación por ruta.
+ * @param showScaffold Si `true`, envuelve la pantalla en un Scaffold con barra superior/inferior.
+ * @param photoUrl URL de la foto de perfil usada en la barra superior.
+ * @param viewModel ViewModel que gestiona el estado de la colección.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionScreen(

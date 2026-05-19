@@ -30,6 +30,21 @@ import com.dandare.proyectointermodular.ui.navigation.Screen
 import com.dandare.proyectointermodular.ui.viewmodel.HomeViewModel
 import com.dandare.proyectointermodular.ui.viewmodel.ProfileViewModel
 
+/**
+ * Pantalla de perfil del usuario autenticado.
+ *
+ * Muestra la foto de perfil, el nombre, la biografía y estadísticas de la colección y
+ * reuniones. Ofrece acceso directo a los ajustes de cuenta y al cierre de sesión.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ * @param onNavigate Callback genérico de navegación por ruta.
+ * @param onNavigateToSettings Callback para navegar a la pantalla de ajustes.
+ * @param onLogout Callback invocado cuando el usuario cierra sesión.
+ * @param viewModel ViewModel que gestiona los datos del perfil.
+ * @param homeViewModel ViewModel del dashboard para obtener las estadísticas del usuario.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(

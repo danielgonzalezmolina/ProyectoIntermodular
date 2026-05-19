@@ -6,6 +6,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/**
+ * Configuración tipográfica de la aplicación GameVault.
+ *
+ * Define los estilos de texto para cada escala tipográfica de Material Design 3
+ * (Display, Headline, Title, Body, Label) con pesos y tamaños adaptados al diseño visual.
+ * Utiliza la familia de fuente del sistema por defecto.
+ *
+ * @author Daniel González Molina
+ */
 // GameVault Typography
 // Using default font family but with specific weights and sizes to match the design
 

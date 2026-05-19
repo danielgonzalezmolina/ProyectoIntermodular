@@ -26,6 +26,13 @@ import coil.compose.AsyncImage
 import com.dandare.proyectointermodular.data.model.CollectionItem
 import com.dandare.proyectointermodular.ui.viewmodel.SortOption
 
+/**
+ * Encabezado decorativo de la pantalla de colección.
+ *
+ * Muestra el título "My Collection" y una descripción de la funcionalidad.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun HeaderSection() {
     Column(modifier = Modifier.padding(vertical = 24.dp)) {
@@ -44,6 +51,27 @@ fun HeaderSection() {
     }
 }
 
+/**
+ * Barra combinada de búsqueda y filtrado de la colección.
+ *
+ * Incluye un campo de texto para buscar por nombre o etiqueta, chips de filtro por
+ * estado (All / Owned / Wishlist), un menú desplegable de ordenación y un modal de
+ * selección de etiquetas de usuario. Los chips de etiquetas activas se muestran en
+ * una fila horizontal deslizable bajo la barra.
+ *
+ * @param query Texto de búsqueda actual.
+ * @param onQueryChange Callback invocado al cambiar el texto de búsqueda.
+ * @param currentStatus Estado activo del filtro ("All", "Owned" o "Wishlist").
+ * @param onStatusChange Callback invocado al cambiar el filtro de estado.
+ * @param currentSort Criterio de ordenación activo.
+ * @param onSortChange Callback invocado al cambiar el criterio de ordenación.
+ * @param selectedTags Conjunto de etiquetas de usuario activas como filtro.
+ * @param availableTags Conjunto de todas las etiquetas disponibles.
+ * @param onTagToggle Callback invocado al activar o desactivar una etiqueta.
+ * @param onClearTags Callback invocado para limpiar todos los filtros de etiquetas.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchAndFilterBar(
@@ -237,6 +265,18 @@ fun SearchAndFilterBar(
 }
 
 @OptIn(ExperimentalFoundationApi::class)
+/**
+ * Tarjeta de elemento de la colección en cuadrícula.
+ *
+ * Muestra la imagen de portada, el nombre, la valoración y las etiquetas principales
+ * del elemento. Responde a pulsación corta y pulsación larga.
+ *
+ * @param item Datos del elemento a mostrar.
+ * @param onClick Callback invocado al pulsar la tarjeta.
+ * @param onLongClick Callback invocado al mantener pulsada la tarjeta.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun GameCard(item: CollectionItem, onClick: () -> Unit, onLongClick: () -> Unit) {
     val cardColor = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
@@ -385,6 +425,13 @@ fun GameCard(item: CollectionItem, onClick: () -> Unit, onLongClick: () -> Unit)
     }
 }
 
+/**
+ * Chip informativo de etiqueta con estilo de superficie.
+ *
+ * @param text Texto de la etiqueta a mostrar.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun TagChip(text: String) {
     Surface(
@@ -402,6 +449,14 @@ fun TagChip(text: String) {
     }
 }
 
+/**
+ * Fila compacta que combina un icono y un texto descriptivo.
+ *
+ * @param icon Icono a mostrar junto al texto.
+ * @param text Texto descriptivo.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun IconText(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

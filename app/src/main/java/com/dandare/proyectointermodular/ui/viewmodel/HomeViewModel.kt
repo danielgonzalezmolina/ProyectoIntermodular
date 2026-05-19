@@ -14,6 +14,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
+/**
+ * Estado de la interfaz de usuario de la pantalla de inicio.
+ *
+ * @property totalGames Número total de juegos en la colección.
+ * @property totalMeetings Número total de reuniones registradas.
+ * @property upcomingMeeting Próxima reunión futura, o `null` si no hay ninguna.
+ * @property isLoading `true` mientras los datos se están cargando.
+ *
+ * @author Daniel González Molina
+ */
 data class HomeUiState(
     val totalGames: Int = 0,
     val totalMeetings: Int = 0,
@@ -21,12 +31,24 @@ data class HomeUiState(
     val isLoading: Boolean = true
 )
 
+/**
+ * ViewModel que gestiona el estado del panel de inicio (dashboard).
+ *
+ * Combina datos de la colección y de reuniones para ofrecer un resumen:
+ * total de juegos, total de reuniones y la próxima reunión futura.
+ *
+ * @param collectionRepository Repositorio de la colección de juegos.
+ * @param meetingRepository Repositorio de reuniones.
+ *
+ * @author Daniel González Molina
+ */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val collectionRepository: CollectionRepository,
     private val meetingRepository: MeetingRepository
 ) : ViewModel() {
 
+    /** Estado observable de la pantalla de inicio. */
     val uiState: StateFlow<HomeUiState> = combine(
         collectionRepository.getAllItems(),
         meetingRepository.getAllMeetings()

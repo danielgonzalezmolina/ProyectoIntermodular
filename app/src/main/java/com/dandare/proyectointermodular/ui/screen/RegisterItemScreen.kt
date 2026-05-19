@@ -35,6 +35,20 @@ import com.dandare.proyectointermodular.ui.viewmodel.RegisterItemViewModel
 import java.io.File
 import java.util.Objects
 
+/**
+ * Pantalla de registro y edición de elementos de la colección.
+ *
+ * Cuando el `gameId` está presente en el back stack (modo edición), el formulario se
+ * precarga con los datos del elemento existente. Sin él, crea un elemento nuevo,
+ * opcionalmente como subelemento de un `parentId`.
+ * Permite seleccionar la imagen de portada desde la cámara o la galería del sistema.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior tras guardar o cancelar.
+ * @param onNavigate Callback genérico de navegación por ruta (actualmente sin uso).
+ * @param viewModel ViewModel que gestiona el estado del formulario.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegisterItemScreen(

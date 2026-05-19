@@ -19,6 +19,17 @@ import com.dandare.proyectointermodular.ui.navigation.Screen
 import com.dandare.proyectointermodular.ui.theme.LocalThemeModeState
 import com.dandare.proyectointermodular.ui.theme.ThemeMode
 
+/**
+ * Pantalla de ajustes de la aplicación.
+ *
+ * Ofrece opciones de configuración general como el modo de tema (claro, oscuro o del
+ * sistema) y accesos directos a las secciones de cuenta, amigos e información.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ * @param onNavigate Callback genérico de navegación por ruta.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(

@@ -17,6 +17,24 @@ import com.dandare.proyectointermodular.ui.navigation.Screen
 import com.dandare.proyectointermodular.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 
+/**
+ * Pantalla contenedora del paginador horizontal de las tres secciones principales.
+ *
+ * Aloja Home, Collection y Meetings en un [HorizontalPager] con una única barra
+ * superior y barra de navegación inferior compartidas. La página inicial se determina
+ * por el argumento de navegación `page`.
+ *
+ * @param initialPage Índice de la página que se mostrará al entrar (0=Home, 1=Collection, 2=Meetings).
+ * @param onNavigateToDetail Callback para navegar al detalle de un juego por su ID.
+ * @param onNavigateToEdit Callback para navegar al formulario de edición de un juego.
+ * @param onNavigateToRegister Callback para navegar al formulario de registro de nuevo elemento.
+ * @param onNavigateToProfile Callback para navegar al perfil del usuario.
+ * @param onNavigateToSettings Callback para navegar a los ajustes.
+ * @param onNavigateToRoute Callback genérico de navegación por ruta.
+ * @param viewModel ViewModel compartido para los datos del usuario.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun MainPagerScreen(
     initialPage: Int = 0,

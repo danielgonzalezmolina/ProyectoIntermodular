@@ -26,6 +26,23 @@ import com.dandare.proyectointermodular.ui.components.common.VaultNavigationBar
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.viewmodel.HomeViewModel
 
+/**
+ * Pantalla principal de la aplicación (dashboard).
+ *
+ * Muestra un resumen de la colección (total de juegos y reuniones) y la próxima
+ * reunión programada. Puede mostrarse con o sin Scaffold según si está embebida
+ * en el paginador principal.
+ *
+ * @param onNavigateToCollection Callback para navegar a la pantalla de colección.
+ * @param onNavigateToProfile Callback para navegar al perfil del usuario.
+ * @param onNavigate Callback genérico de navegación por ruta.
+ * @param showScaffold Si `true`, envuelve la pantalla en un Scaffold con barra superior/inferior.
+ * @param photoUrl URL de la foto de perfil del usuario, usada en la barra superior.
+ * @param userName Nombre del usuario mostrado en el saludo de bienvenida.
+ * @param viewModel ViewModel que gestiona el estado del dashboard.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(

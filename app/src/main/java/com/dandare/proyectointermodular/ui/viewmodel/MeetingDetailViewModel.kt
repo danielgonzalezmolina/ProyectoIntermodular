@@ -22,6 +22,21 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * ViewModel que gestiona el estado de la pantalla de detalle de una reunión.
+ *
+ * Observa en tiempo real los cambios del documento Firestore de la reunión.
+ * Recarga participantes y juegos solo cuando sus listas cambian para minimizar lecturas.
+ * Si el usuario actual es el anfitrión y la hora del evento ya ha pasado, cambia
+ * automáticamente el estado a [MeetingStatus.COMMENCED].
+ *
+ * @param meetingRepository Repositorio de reuniones (Firestore).
+ * @param collectionRepository Repositorio de la colección de juegos.
+ * @param authRepository Repositorio de autenticación y datos de usuario.
+ * @param savedStateHandle Handle de estado guardado con el `meetingId` de navegación.
+ *
+ * @author Daniel González Molina
+ */
 @HiltViewModel
 class MeetingDetailViewModel @Inject constructor(
     private val meetingRepository: MeetingRepository,
@@ -32,18 +47,23 @@ class MeetingDetailViewModel @Inject constructor(
 
     private val meetingId: String? = savedStateHandle["meetingId"]
 
+    /** Datos actuales de la reunión observados en tiempo real. */
     private val _meeting = MutableStateFlow<Meeting?>(null)
     val meeting = _meeting.asStateFlow()
 
+    /** Lista de juegos de la cola de la reunión. */
     private val _queuedGames = MutableStateFlow<List<CollectionItem>>(emptyList())
     val queuedGames = _queuedGames.asStateFlow()
 
+    /** `true` mientras se procesa la unión o abandono de la reunión. */
     private val _isJoining = MutableStateFlow(false)
     val isJoining = _isJoining.asStateFlow()
 
+    /** Lista de participantes actuales de la reunión. */
     private val _participants = MutableStateFlow<List<User>>(emptyList())
     val participants = _participants.asStateFlow()
 
+    /** UID del usuario actualmente autenticado. */
     val currentUserUid = authRepository.currentUser?.uid
     private var hasAutoCommenced = false
     private var observationJob: Job? = null
@@ -98,6 +118,11 @@ class MeetingDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Alterna la participación del usuario actual en la reunión.
+     * Si ya es participante, abandona; si no lo es, se une.
+     * Espera hasta 2 segundos a que el listener en tiempo real refleje el cambio.
+     */
     fun toggleAttendance() {
         val uid = currentUserUid ?: return
         val mid = meetingId ?: return
@@ -129,6 +154,10 @@ class MeetingDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Actualiza el estado de la reunión en Firestore.
+     * @param newStatus Nuevo estado a aplicar.
+     */
     fun updateStatus(newStatus: MeetingStatus) {
         val mid = meetingId ?: return
         viewModelScope.launch {
@@ -136,6 +165,7 @@ class MeetingDetailViewModel @Inject constructor(
         }
     }
 
+    /** Realiza el borrado lógico de la reunión cambiando su estado a DELETED. */
     fun softDelete() {
         val mid = meetingId ?: return
         viewModelScope.launch {

@@ -26,6 +26,20 @@ import com.dandare.proyectointermodular.data.model.Meeting
 import com.dandare.proyectointermodular.data.model.MeetingStatus
 import com.dandare.proyectointermodular.ui.viewmodel.MeetingsViewModel
 
+/**
+ * Pantalla que muestra la lista de todas las reuniones.
+ *
+ * Presenta las reuniones en una lista desplazable con indicación visual de su estado.
+ * Permite crear una nueva reunión o acceder al detalle de una existente. Puede
+ * mostrarse con o sin Scaffold según si está embebida en el paginador principal.
+ *
+ * @param onNavigateToHost Callback para navegar a la pantalla de creación de reunión.
+ * @param onNavigateToDetail Callback para navegar al detalle de una reunión por su ID.
+ * @param showScaffold Si `true`, envuelve la pantalla en un Scaffold con barra superior/inferior.
+ * @param viewModel ViewModel que gestiona el estado de la pantalla de reuniones.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun MeetingsScreen(
     onNavigateToHost: () -> Unit = {},

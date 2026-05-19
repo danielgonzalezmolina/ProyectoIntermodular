@@ -7,8 +7,18 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Enumerado que representa los modos de tema disponibles en la aplicación.
+ *
+ * @author Daniel González Molina
+ */
 enum class ThemeMode {
-    LIGHT, DARK, SYSTEM
+    /** Tema claro forzado. */
+    LIGHT,
+    /** Tema oscuro forzado. */
+    DARK,
+    /** Sigue el tema configurado en el sistema operativo. */
+    SYSTEM
 }
 
 val LocalThemeModeState: ProvidableCompositionLocal<MutableState<ThemeMode>> = staticCompositionLocalOf {
@@ -61,6 +71,17 @@ private val GameVaultLightColorScheme = lightColorScheme(
     outlineVariant = Color(0xFFC4C6D0)
 )
 
+/**
+ * Tema principal de la aplicación GameVault basado en Material Design 3.
+ *
+ * Proporciona el esquema de colores y tipografía a todo el árbol de Composables.
+ * El modo de tema se gestiona mediante un estado mutable accesible a través de
+ * [LocalThemeModeState], lo que permite cambiarlo desde cualquier pantalla sin reiniciar.
+ *
+ * @param content Contenido Composable al que se aplica el tema.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun ProyectoIntermodularTheme(
     content: @Composable () -> Unit

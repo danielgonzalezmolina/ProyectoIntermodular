@@ -25,6 +25,19 @@ import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.navigation.Screen
 import com.dandare.proyectointermodular.ui.viewmodel.MeetingDetailViewModel
 
+/**
+ * Pantalla de detalle de una reunión.
+ *
+ * Muestra la información completa de la reunión: imagen de portada, título, fecha,
+ * lugar, estado, lista de participantes y juegos en cola. Permite al usuario unirse
+ * o abandonar la reunión y, si es el anfitrión, actualizar el estado o eliminarla.
+ *
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ * @param onNavigateToRoute Callback genérico de navegación por ruta.
+ * @param viewModel ViewModel que gestiona el estado del detalle de la reunión.
+ *
+ * @author Daniel González Molina
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MeetingDetailScreen(

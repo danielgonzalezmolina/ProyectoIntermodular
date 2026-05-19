@@ -28,6 +28,20 @@ import com.dandare.proyectointermodular.ui.components.common.VaultNavigationBar
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import androidx.compose.material3.Scaffold
 
+/**
+ * Pantalla genérica de marcador de posición para secciones en desarrollo.
+ *
+ * Muestra la barra superior con el título indicado, la barra de navegación inferior
+ * y delega el contenido a [ProyectoRevisionScreen].
+ *
+ * @param title Título que se muestra en la barra superior y se usa para resaltar la
+ *   pestaña activa en la barra de navegación.
+ * @param onNavigateBack Callback para volver a la pantalla anterior.
+ * @param onNavigate Callback genérico de navegación por ruta.
+ * @param onProfileClick Callback para navegar al perfil del usuario.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun PlaceholderScreen(
     title: String,
@@ -56,6 +70,16 @@ fun PlaceholderScreen(
     }
 }
 
+/**
+ * Contenido de la pantalla de revisión del proyecto.
+ *
+ * Muestra el estado actual del desarrollo, una descripción de los módulos en
+ * proceso de definición y un mensaje de próximas actualizaciones.
+ *
+ * @param modifier Modificador opcional de Compose.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun ProyectoRevisionScreen(
     modifier: Modifier = Modifier
