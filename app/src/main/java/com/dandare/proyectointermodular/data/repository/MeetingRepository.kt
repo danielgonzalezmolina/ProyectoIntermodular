@@ -20,33 +20,49 @@ class MeetingRepository @Inject constructor(
     private val meetingsCollection = firestore.collection("meetings")
 
     fun getAllMeetings(): Flow<List<Meeting>> = callbackFlow {
-        val subscription = meetingsCollection
-            .whereNotEqualTo("status", "DELETED")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
+        val subscription = try {
+            meetingsCollection
+                .whereNotEqualTo("status", "DELETED")
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        android.util.Log.e("MeetingRepository", "getAllMeetings error: ${error.code}. Check Firestore rules for 'meetings' collection.", error)
+                        trySend(emptyList())
+                        return@addSnapshotListener
+                    }
+                    if (snapshot != null) {
+                        val meetings = snapshot.toObjects(Meeting::class.java)
+                        trySend(meetings)
+                    }
                 }
-                if (snapshot != null) {
-                    val meetings = snapshot.toObjects(Meeting::class.java)
-                    trySend(meetings)
-                }
-            }
-        awaitClose { subscription.remove() }
+        } catch (e: Exception) {
+            android.util.Log.e("MeetingRepository", "Error starting getAllMeetings listener", e)
+            trySend(emptyList())
+            null
+        }
+        awaitClose { subscription?.remove() }
     }
 
     fun getMeetingFlow(id: String): Flow<Meeting?> = callbackFlow {
-        val subscription = meetingsCollection.document(id)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
+        val subscription = try {
+            meetingsCollection.document(id)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        android.util.Log.e("MeetingRepository", "getMeetingFlow error for id $id", error)
+                        trySend(null)
+                        return@addSnapshotListener
+                    }
+                    if (snapshot != null && snapshot.exists()) {
+                        trySend(snapshot.toObject(Meeting::class.java))
+                    } else if (snapshot != null && !snapshot.exists()) {
+                        trySend(null)
+                    }
                 }
-                if (snapshot != null) {
-                    trySend(snapshot.toObject(Meeting::class.java))
-                }
-            }
-        awaitClose { subscription.remove() }
+        } catch (e: Exception) {
+            android.util.Log.e("MeetingRepository", "Error starting getMeetingFlow listener for id $id", e)
+            trySend(null)
+            null
+        }
+        awaitClose { subscription?.remove() }
     }
 
     suspend fun getMeetingById(id: String): Meeting? {
@@ -81,7 +97,10 @@ class MeetingRepository @Inject constructor(
     suspend fun joinMeeting(meetingId: String, userUid: String): Result<Boolean> {
         return try {
             meetingsCollection.document(meetingId)
-                .update("participantUids", FieldValue.arrayUnion(userUid))
+                .update(
+                    "participantUids", FieldValue.arrayUnion(userUid),
+                    "filledSlots", FieldValue.increment(1)
+                )
                 .await()
             Result.success(true)
         } catch (e: Exception) {
@@ -92,7 +111,10 @@ class MeetingRepository @Inject constructor(
     suspend fun leaveMeeting(meetingId: String, userUid: String): Result<Boolean> {
         return try {
             meetingsCollection.document(meetingId)
-                .update("participantUids", FieldValue.arrayRemove(userUid))
+                .update(
+                    "participantUids", FieldValue.arrayRemove(userUid),
+                    "filledSlots", FieldValue.increment(-1)
+                )
                 .await()
             Result.success(true)
         } catch (e: Exception) {

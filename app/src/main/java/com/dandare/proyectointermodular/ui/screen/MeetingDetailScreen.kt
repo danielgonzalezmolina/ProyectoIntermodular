@@ -116,7 +116,7 @@ fun MeetingDetailScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.Schedule, contentDescription = null, tint = tealColor, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text(dateFormatter.format(java.util.Date(item.eventTimestamp)), style = MaterialTheme.typography.labelMedium, color = tealColor)
+                                        Text(dateFormatter.format(java.util.Date(item.calculateEventTimestamp())), style = MaterialTheme.typography.labelMedium, color = tealColor)
                                     }
                                 }
                                 
@@ -261,7 +261,7 @@ fun MeetingDetailScreen(
                                         }
                                         
                                         val now = System.currentTimeMillis()
-                                        val diff = item.eventTimestamp - now
+                                        val diff = item.calculateEventTimestamp() - now
                                         val days = (diff / (1000 * 60 * 60 * 24)).coerceAtLeast(0)
                                         val hours = ((diff / (1000 * 60 * 60)) % 24).coerceAtLeast(0)
                                         val mins = ((diff / (1000 * 60)) % 60).coerceAtLeast(0)

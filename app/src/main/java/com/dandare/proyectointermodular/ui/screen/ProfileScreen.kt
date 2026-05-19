@@ -22,10 +22,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.dandare.proyectointermodular.ui.components.common.VaultNavigationBar
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
 import com.dandare.proyectointermodular.ui.navigation.Screen
+import com.dandare.proyectointermodular.ui.viewmodel.HomeViewModel
 import com.dandare.proyectointermodular.ui.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,9 +37,11 @@ fun ProfileScreen(
     onNavigate: (String) -> Unit,
     onNavigateToSettings: () -> Unit,
     onLogout: () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel()
+    viewModel: ProfileViewModel = hiltViewModel(),
+    homeViewModel: HomeViewModel = hiltViewModel()
 ) {
     val user = viewModel.userData
+    val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.loadUserData()
@@ -119,14 +123,14 @@ fun ProfileScreen(
                     StatCard(
                         modifier = Modifier.weight(1f),
                         label = "Total Games",
-                        value = "124",
-                        subValue = "+3 this month"
+                        value = homeUiState.totalGames.toString(),
+                        subValue = "In Collection"
                     )
                     StatCard(
                         modifier = Modifier.weight(1f),
-                        label = "Vault Value",
-                        value = "$4,820",
-                        subValue = "USD"
+                        label = "Total Meetings",
+                        value = homeUiState.totalMeetings.toString(),
+                        subValue = "All Events"
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -138,9 +142,9 @@ fun ProfileScreen(
                     )
                     StatCard(
                         modifier = Modifier.weight(1f),
-                        label = "Rank",
-                        value = "Veteran",
-                        subValue = "Top 5%"
+                        label = "Scheduled",
+                        value = if (homeUiState.upcomingMeeting != null) "1" else "0",
+                        subValue = "Upcoming"
                     )
                 }
             }
@@ -168,14 +172,9 @@ fun ProfileScreen(
                     onClick = onNavigateToSettings
                 )
                 ProfileMenuButton(
-                    icon = Icons.Default.Notifications,
-                    text = "Notifications",
-                    onClick = { /* TODO */ }
-                )
-                ProfileMenuButton(
                     icon = Icons.Default.Info,
                     text = "About Vault",
-                    onClick = { /* TODO */ }
+                    onClick = { onNavigate(Screen.About.route) }
                 )
                 
                 Spacer(modifier = Modifier.height(16.dp))

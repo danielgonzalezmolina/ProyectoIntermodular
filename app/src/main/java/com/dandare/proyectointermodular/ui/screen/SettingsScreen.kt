@@ -86,23 +86,6 @@ fun SettingsScreen(
                 onCheckedChange = {}
             )
 
-            // Privacy Section (Placeholder)
-            SettingsSectionHeader("Privacy")
-            
-            SettingsItem(
-                icon = Icons.Default.Lock,
-                title = "Profile Visibility",
-                subtitle = "Public",
-                onClick = {}
-            )
-            
-            SettingsItem(
-                icon = Icons.Default.DataUsage,
-                title = "Data Usage",
-                subtitle = "Manage your cached data",
-                onClick = {}
-            )
-
             // About Section
             SettingsSectionHeader("About")
             
@@ -110,7 +93,7 @@ fun SettingsScreen(
                 icon = Icons.Default.Info,
                 title = "App Version",
                 subtitle = "1.0.0-alpha",
-                onClick = {}
+                onClick = { onNavigate(Screen.About.route) }
             )
             
             SettingsItem(

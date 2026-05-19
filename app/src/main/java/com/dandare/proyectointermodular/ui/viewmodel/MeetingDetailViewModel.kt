@@ -11,9 +11,14 @@ import com.dandare.proyectointermodular.data.repository.AuthRepository
 import com.dandare.proyectointermodular.data.repository.CollectionRepository
 import com.dandare.proyectointermodular.data.repository.MeetingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -41,80 +46,100 @@ class MeetingDetailViewModel @Inject constructor(
 
     val currentUserUid = authRepository.currentUser?.uid
     private var hasAutoCommenced = false
+    private var observationJob: Job? = null
+    private var lastParticipantUids: List<String>? = null
+    private var lastGameIds: List<Long>? = null
 
     init {
-        observeMeeting()
+        startObservingMeeting()
     }
 
-    private fun observeMeeting() {
+    private fun startObservingMeeting() {
+        observationJob?.cancel()
         meetingId?.let { id ->
-            viewModelScope.launch {
-                meetingRepository.getMeetingFlow(id).collectLatest { foundMeeting ->
-                    _meeting.value = foundMeeting
-                    
-                    foundMeeting?.gameIds?.let { ids ->
-                        val games = ids.mapNotNull { collectionRepository.getItemById(it) }
-                        _queuedGames.value = games
-                    }
+            observationJob = viewModelScope.launch {
+                meetingRepository.getMeetingFlow(id)
+                    .filterNotNull()
+                    .distinctUntilChanged()
+                    .collect { foundMeeting ->
+                        _meeting.value = foundMeeting
+                        
+                        // Fetch games if changed
+                        if (foundMeeting.gameIds != lastGameIds) {
+                            lastGameIds = foundMeeting.gameIds
+                            val games = foundMeeting.gameIds.map { gid ->
+                                async { collectionRepository.getItemById(gid.toInt()) }
+                            }.awaitAll().filterNotNull()
+                            _queuedGames.value = games
+                        }
 
-                    foundMeeting?.participantUids?.let { uids ->
-                        val users = uids.mapNotNull { authRepository.getUserData(it) }
-                        _participants.value = users
-                    }
+                        // Fetch participants if changed
+                        if (foundMeeting.participantUids != lastParticipantUids) {
+                            lastParticipantUids = foundMeeting.participantUids
+                            val users = foundMeeting.participantUids.map { uid ->
+                                async { authRepository.getUserData(uid) }
+                            }.awaitAll().filterNotNull()
+                            
+                            // Re-verify UIDs haven't changed during fetch to avoid race conditions
+                            if (lastParticipantUids == foundMeeting.participantUids) {
+                                _participants.value = users
+                            }
+                        }
 
-                    // Auto-commence logic
-                    if (foundMeeting != null && !hasAutoCommenced && foundMeeting.status == MeetingStatus.SCHEDULED) {
-                        if (System.currentTimeMillis() >= foundMeeting.eventTimestamp) {
-                            hasAutoCommenced = true
-                            updateStatus(MeetingStatus.COMMENCED)
+                        // Auto-commence logic
+                        if (foundMeeting.hostUid == currentUserUid && !hasAutoCommenced && foundMeeting.status == MeetingStatus.SCHEDULED) {
+                            if (System.currentTimeMillis() >= foundMeeting.calculateEventTimestamp()) {
+                                hasAutoCommenced = true
+                                updateStatus(MeetingStatus.COMMENCED)
+                            }
                         }
                     }
-                }
             }
         }
-    }
-
-    fun loadMeeting() {
-        // Redundant with observeMeeting but keeping for compatibility if called elsewhere
-        observeMeeting()
     }
 
     fun toggleAttendance() {
         val uid = currentUserUid ?: return
         val mid = meetingId ?: return
-        val isParticipant = _meeting.value?.participantUids?.contains(uid) == true
+        val wasParticipant = _meeting.value?.participantUids?.contains(uid) == true
 
         viewModelScope.launch {
             _isJoining.value = true
-            val result = if (isParticipant) {
-                meetingRepository.leaveMeeting(mid, uid)
-            } else {
-                meetingRepository.joinMeeting(mid, uid)
+            try {
+                if (wasParticipant) {
+                    meetingRepository.leaveMeeting(mid, uid)
+                } else {
+                    meetingRepository.joinMeeting(mid, uid)
+                }
+                
+                // Wait for the real-time listener to reflect the change before hiding the spinner.
+                // This prevents the button from reverting to the old state for a split second.
+                var timeout = 0
+                while (timeout < 10) { // Max 2 seconds (10 * 200ms)
+                    val currentIsParticipant = _meeting.value?.participantUids?.contains(uid) == true
+                    if (currentIsParticipant != wasParticipant) break
+                    delay(200)
+                    timeout++
+                }
+            } catch (e: Exception) {
+                // Log error
+            } finally {
+                _isJoining.value = false
             }
-            if (result.isSuccess) {
-                loadMeeting()
-            }
-            _isJoining.value = false
         }
     }
 
     fun updateStatus(newStatus: MeetingStatus) {
         val mid = meetingId ?: return
         viewModelScope.launch {
-            val result = meetingRepository.updateMeetingStatus(mid, newStatus)
-            if (result.isSuccess) {
-                loadMeeting()
-            }
+            meetingRepository.updateMeetingStatus(mid, newStatus)
         }
     }
 
     fun softDelete() {
         val mid = meetingId ?: return
         viewModelScope.launch {
-            val result = meetingRepository.deleteMeetingById(mid)
-            if (result.isSuccess) {
-                // Handle navigation back in UI or signal completion
-            }
+            meetingRepository.deleteMeetingById(mid)
         }
     }
 }

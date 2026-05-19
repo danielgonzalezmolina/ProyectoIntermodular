@@ -1,3 +1,45 @@
 <resources>
     <string name="app_name">GAMEVAULT</string>
+
+    <!-- Meetings Screen -->
+    <string name="host_meeting_desc">Host Meeting</string>
+    <string name="game_meetings_title">Game Meetings</string>
+    <string name="game_meetings_subtitle">Join a table or host your own session.</string>
+    <string name="all_sessions">ALL SESSIONS</string>
+    <string name="no_meetings_found">No meetings found. Host your own!</string>
+    <string name="status_live">LIVE</string>
+    <string name="status_cancelled">CANCELLED</string>
+    <string name="status_finalized">FINALIZED</string>
+    <string name="status_next_up">NEXT UP</string>
+    <string name="status_ongoing">ONGOING</string>
+    <string name="status_full">FULL</string>
+    <string name="slots_count">%1$d/%2$d slots</string>
+    <string name="filled_count">%1$d/%2$d filled</string>
+    <string name="action_join">JOIN</string>
+    <string name="action_closed">CLOSED</string>
+
+    <!-- Meeting Detail Screen -->
+    <string name="action_commence_early">COMMENCE EARLY</string>
+    <string name="action_revert_to_upcoming">REVERT TO UPCOMING</string>
+    <string name="action_finalize">FINALIZE</string>
+    <string name="action_restore_meeting">RESTORE MEETING</string>
+    <string name="action_cancel_meeting">CANCEL MEETING</string>
+    <string name="action_edit">EDIT</string>
+    <string name="action_delete_meeting">DELETE MEETING</string>
+    <string name="action_leave_meeting">LEAVE MEETING</string>
+    <string name="action_meeting_cancelled">MEETING CANCELLED</string>
+    <string name="action_meeting_finalized">MEETING FINALIZED</string>
+    <string name="action_confirm_attendance">CONFIRM ATTENDANCE</string>
+    <string name="label_commencing_in">COMMENCING IN</string>
+    <string name="label_days">Days</string>
+    <string name="label_hrs">Hrs</string>
+    <string name="label_min">Min</string>
+    <string name="label_attendants">Attendants</string>
+    <string name="label_joined_count">%1$d Joined</string>
+    <string name="label_host">HOST</string>
+    <string name="msg_no_attendants">No one has joined yet.</string>
+    <string name="label_chat">Chat</string>
+    <string name="label_wip">WIP</string>
+    <string name="label_transmitting">Transmitting update...</string>
+    <string name="default_description">Join us for an epic gaming session! Bring your strategy and character sheets.</string>
 </resources>

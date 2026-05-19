@@ -115,7 +115,7 @@ fun MeetingsContent(
                     MeetingStatus.DELETED -> 4
                 }
             }.thenBy {
-                if (it.status == MeetingStatus.COMMENCED) 0L else kotlin.math.abs(it.eventTimestamp - System.currentTimeMillis())
+                if (it.status == MeetingStatus.COMMENCED) 0L else kotlin.math.abs(it.calculateEventTimestamp() - System.currentTimeMillis())
             }
         )
     }
@@ -289,7 +289,7 @@ fun FeaturedMeetingCard(meeting: Meeting, tealColor: Color, onClick: () -> Unit)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(dateFormatter.format(java.util.Date(meeting.eventTimestamp)), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
+                        Text(dateFormatter.format(java.util.Date(meeting.calculateEventTimestamp())), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Groups, contentDescription = null, tint = tealColor, modifier = Modifier.size(14.dp))
@@ -373,7 +373,7 @@ fun MeetingListItem(
                                 isFinalized -> "FINALIZED"
                                 isCommenced -> "LIVE"
                                 isFull -> "FULL"
-                                else -> dateFormatter.format(java.util.Date(meeting.eventTimestamp)).uppercase()
+                                else -> dateFormatter.format(java.util.Date(meeting.calculateEventTimestamp())).uppercase()
                             },
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall,

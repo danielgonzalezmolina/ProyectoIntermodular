@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dandare.proyectointermodular.ui.screen.AboutScreen
 import com.dandare.proyectointermodular.ui.screen.AccountSettingsScreen
 import com.dandare.proyectointermodular.ui.screen.GameDetailScreen
 import com.dandare.proyectointermodular.ui.screen.FriendsScreen
@@ -190,6 +191,12 @@ fun AppNavigation(
 
         composable(Screen.AccountSettings.route) {
             AccountSettingsScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.About.route) {
+            AboutScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

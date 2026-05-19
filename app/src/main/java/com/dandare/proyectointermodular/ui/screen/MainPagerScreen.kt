@@ -86,7 +86,8 @@ fun MainPagerScreen(
                     onNavigateToProfile = onNavigateToProfile,
                     onNavigate = onNavigateToRoute,
                     showScaffold = false,
-                    photoUrl = user?.photoUrl
+                    photoUrl = user?.photoUrl,
+                    userName = user?.displayName
                 )
                 1 -> CollectionScreen(
                     onNavigateToRegister = onNavigateToRegister,

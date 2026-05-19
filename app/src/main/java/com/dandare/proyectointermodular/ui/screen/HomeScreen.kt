@@ -9,14 +9,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.dandare.proyectointermodular.data.model.Meeting
 import com.dandare.proyectointermodular.ui.components.common.VaultNavigationBar
 import com.dandare.proyectointermodular.ui.components.common.VaultTopAppBar
+import com.dandare.proyectointermodular.ui.viewmodel.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,8 +33,12 @@ fun HomeScreen(
     onNavigateToProfile: () -> Unit,
     onNavigate: (String) -> Unit,
     showScaffold: Boolean = true,
-    photoUrl: String? = null
+    photoUrl: String? = null,
+    userName: String? = null,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+
     if (showScaffold) {
         Scaffold(
             topBar = {
@@ -46,13 +58,21 @@ fun HomeScreen(
             HomeContent(
                 modifier = Modifier.padding(innerPadding),
                 onNavigateToCollection = onNavigateToCollection,
-                onNavigate = onNavigate
+                onNavigate = onNavigate,
+                totalGames = uiState.totalGames,
+                totalMeetings = uiState.totalMeetings,
+                upcomingMeeting = uiState.upcomingMeeting,
+                userName = userName
             )
         }
     } else {
         HomeContent(
             onNavigateToCollection = onNavigateToCollection,
-            onNavigate = onNavigate
+            onNavigate = onNavigate,
+            totalGames = uiState.totalGames,
+            totalMeetings = uiState.totalMeetings,
+            upcomingMeeting = uiState.upcomingMeeting,
+            userName = userName
         )
     }
 }
@@ -61,7 +81,11 @@ fun HomeScreen(
 fun HomeContent(
     modifier: Modifier = Modifier,
     onNavigateToCollection: () -> Unit,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    totalGames: Int,
+    totalMeetings: Int,
+    upcomingMeeting: Meeting?,
+    userName: String?
 ) {
     Column(
         modifier = modifier
@@ -92,7 +116,7 @@ fun HomeContent(
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
-            text = "Welcome to GameVault",
+            text = if (userName != null) "Welcome back, $userName" else "Welcome to GameVault",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground
@@ -125,15 +149,34 @@ fun HomeContent(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Default.Inventory2,
                 label = "Library",
-                value = "124 Games",
+                value = "$totalGames Games",
                 onClick = onNavigateToCollection
             )
             HomeSummaryCard(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Default.Groups,
                 label = "Meetings",
-                value = "12 Total",
+                value = "$totalMeetings Total",
                 onClick = { onNavigate("meetings") }
+            )
+        }
+        
+        upcomingMeeting?.let { meeting ->
+            Spacer(modifier = Modifier.height(32.dp))
+            
+            Text(
+                text = "Next Event",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Start),
+                color = MaterialTheme.colorScheme.primary
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            UpcomingMeetingCard(
+                meeting = meeting,
+                onClick = { onNavigate("meeting_detail/${meeting.id}") }
             )
         }
         
@@ -174,6 +217,109 @@ fun HomeContent(
         }
         
         Spacer(modifier = Modifier.height(32.dp))
+    }
+}
+
+@Composable
+fun UpcomingMeetingCard(
+    meeting: Meeting,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(12.dp)
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Image or Icon
+            Surface(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(12.dp)),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                if (meeting.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = meeting.imageUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Event,
+                            contentDescription = null,
+                            modifier = Modifier.size(32.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+            
+            Spacer(modifier = Modifier.width(16.dp))
+            
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = meeting.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarToday,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "${meeting.date} at ${meeting.time}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                
+                if (meeting.location.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = meeting.location,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline
+            )
+        }
     }
 }
 

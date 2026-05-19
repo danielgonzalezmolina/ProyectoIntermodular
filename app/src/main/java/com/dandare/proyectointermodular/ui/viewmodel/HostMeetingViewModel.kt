@@ -1,5 +1,6 @@
 package com.dandare.proyectointermodular.ui.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,6 +18,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,7 +31,9 @@ class HostMeetingViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val meetingId: String? = savedStateHandle["meetingId"]
+    private val meetingId: String? = savedStateHandle.get<String>("meetingId")?.takeIf {
+        it.isNotBlank() && it != "{meetingId}"
+    }
 
     private val _currentStep = MutableStateFlow(0)
     val currentStep = _currentStep.asStateFlow()
@@ -92,9 +98,9 @@ class HostMeetingViewModel @Inject constructor(
                 meeting?.let {
                     _title.value = it.title
                     _description.value = it.description
-                    _eventTimestamp.value = it.eventTimestamp
+                    _eventTimestamp.value = it.calculateEventTimestamp()
                     _location.value = it.location
-                    _selectedGameIds.value = it.gameIds.toSet()
+                    _selectedGameIds.value = it.gameIds.map { it.toInt() }.toSet()
                     _selectedFriendUids.value = it.invitedFriendsUids.toSet()
                     _totalSlots.value = it.totalSlots
                 }
@@ -151,39 +157,54 @@ class HostMeetingViewModel @Inject constructor(
                 }
             }
 
-            val meeting = Meeting(
-                id = meetingId ?: "",
-                title = _title.value,
-                description = _description.value,
-                eventTimestamp = _eventTimestamp.value,
-                location = _location.value,
-                imageUrl = meetingImageUrl,
-                status = if (meetingId != null) {
-                    // Preserve status if editing, but handle auto-commence if time passed
-                    if (System.currentTimeMillis() >= _eventTimestamp.value) MeetingStatus.COMMENCED else MeetingStatus.SCHEDULED
-                } else MeetingStatus.SCHEDULED,
-                gameIds = _selectedGameIds.value.toList(),
-                hostUid = hostUid,
-                invitedFriendsUids = _selectedFriendUids.value.toList(),
-                participantUids = if (meetingId == null) listOf(hostUid) else emptyList(), // participants handled differently in update if needed
-                totalSlots = _totalSlots.value
-            )
-            
             val result = if (meetingId == null) {
-                meetingRepository.createMeeting(meeting)
-            } else {
-                // If editing, we might want to keep the existing participant list
-                val existing = meetingRepository.getMeetingById(meetingId)
-                val updatedMeeting = meeting.copy(
-                    participantUids = existing?.participantUids ?: listOf(hostUid),
-                    status = existing?.status ?: meeting.status
+                // Creating a new meeting
+                val newMeeting = Meeting(
+                    title = _title.value,
+                    description = _description.value,
+                    date = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(_eventTimestamp.value)),
+                    time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(_eventTimestamp.value)),
+                    location = _location.value,
+                    imageUrl = meetingImageUrl,
+                    status = MeetingStatus.SCHEDULED,
+                    gameIds = _selectedGameIds.value.map { it.toLong() }.toList(),
+                    hostUid = hostUid,
+                    invitedFriendsUids = _selectedFriendUids.value.toList(),
+                    participantUids = listOf(hostUid), // Host is the first participant
+                    totalSlots = _totalSlots.value,
+                    filledSlots = 1,
+                    createdAt = System.currentTimeMillis()
                 )
-                meetingRepository.updateMeeting(updatedMeeting)
-                Result.success(meetingId)
+                meetingRepository.createMeeting(newMeeting)
+            } else {
+                // Updating an existing meeting
+                val existing = meetingRepository.getMeetingById(meetingId)
+                if (existing != null) {
+                    val updatedMeeting = existing.copy(
+                        title = _title.value,
+                        description = _description.value,
+                        date = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(_eventTimestamp.value)),
+                        time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(_eventTimestamp.value)),
+                        location = _location.value,
+                        imageUrl = meetingImageUrl,
+                        gameIds = _selectedGameIds.value.map { it.toLong() }.toList(),
+                        invitedFriendsUids = _selectedFriendUids.value.toList(),
+                        totalSlots = _totalSlots.value,
+                        // Update status if time passed, otherwise preserve
+                        status = if (System.currentTimeMillis() >= _eventTimestamp.value) MeetingStatus.COMMENCED else existing.status
+                    )
+                    val updateRes = meetingRepository.updateMeeting(updatedMeeting)
+                    if (updateRes.isSuccess) Result.success(meetingId)
+                    else Result.failure(updateRes.exceptionOrNull() ?: Exception("Update failed"))
+                } else {
+                    Result.failure(Exception("Could not find meeting to update. It may have been deleted or you lack permissions."))
+                }
             }
 
             if (result.isSuccess) {
                 _isSaved.value = true
+            } else {
+                Log.e("HostMeetingViewModel", "Failed to save meeting: ${result.exceptionOrNull()?.message}", result.exceptionOrNull())
             }
             _isLoading.value = false
         }

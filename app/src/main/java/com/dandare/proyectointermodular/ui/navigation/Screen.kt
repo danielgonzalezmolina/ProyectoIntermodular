@@ -24,4 +24,5 @@ sealed class Screen(val route: String) {
     object Login : Screen("login")
     object Friends : Screen("friends")
     object AccountSettings : Screen("account_settings")
+    object About : Screen("about")
 }
