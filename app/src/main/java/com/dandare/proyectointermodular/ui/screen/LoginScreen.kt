@@ -20,7 +20,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.dandare.proyectointermodular.ui.viewmodel.LoginViewModel
-
+/**
+ * Pantalla de inicio de sesión y registro de la aplicación.
+ *
+ * Muestra un formulario que alterna entre el modo de inicio de sesión y el de
+ * registro. Gestiona el flujo de verificación de correo electrónico y navega a la
+ * pantalla principal cuando la autenticación es exitosa.
+ *
+ * @param onLoginSuccess Callback invocado cuando la autenticación se completa con éxito.
+ * @param viewModel ViewModel que gestiona el estado de la pantalla.
+ *
+ * @author Daniel González Molina
+ */
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
